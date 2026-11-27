@@ -9,6 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>NetDx.UI</RootNamespace>
     <AssemblyName>Toolbox-NetDx.Workbench</AssemblyName>
+    <ApplicationIcon>Assets\networkdx.ico</ApplicationIcon>
     <Description>Toolbox-NetDx desktop workbench: command forms, two-step network discovery and report export.</Description>
     <!-- WPF text layout requires real cultures; invariant globalization crashes the font cache. -->
     <InvariantGlobalization>false</InvariantGlobalization>
@@ -16,6 +17,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\networkdx.ico" />
+    <Resource Include="Assets\networkdx-128.png" />
     <!--
       The workbench drives the CLI out of process, so it must not link it.
       Private="false" keeps the CLI build output out of the workbench output

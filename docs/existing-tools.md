@@ -1,0 +1,14 @@
+# Improvements to existing NetworkDX tools
+
+This is a proposed backlog for the existing commands and Windows workbench. Each row is independently testable. The first two priorities cover correctness and interpretation before adding new diagnostics.
+
+| Priority | Existing surface | Change | Ready when |
+| --- | --- | --- | --- |
+| P0 | Workbench command forms | Check preview, option changes, required fields and consent against the CLI for every catalog entry. The import fixed the missing command verb. The original generic form also failed to convey acknowledgement for commands that require it. | Compare argument vectors against fixtures without running active operations. Changing tool or scope clears earlier consent. An unchecked or incomplete form cannot start a gated operation. |
+| P0 | Workbench output and export | Tie live output, final result, cancellation and the suggested export extension to the same run. Clear stale results when a run fails or is canceled. | A failing second run cannot export the first run as its own. JSON, Markdown and text exports open correctly and a canceled save keeps the report. |
+| P1 | Environment Doctor, adapters and route lookup | Show human-readable capability states, active adapter, address family and route choice. Expose the original JSON for support. | Fixtures cover no gateway, disconnected interfaces, IPv6, VPN routes and unavailable optional components, with no invented zero values. |
+| P1 | DNS query | Distinguish no answer, nonexistent name and timeout. Show the resolver mode, TTL and CNAME chain together. | Saved fixtures for each outcome agree with the CLI verdict and work without live DNS. |
+| P1 | HTTP timing and TLS inspection | Present the existing phase measurements and certificate validity as a timeline. Explain a missing phase and use local dates alongside UTC on export. | A failed handshake, an expired certificate and an HTTP response with a long server wait each identify the relevant phase. |
+| P1 | Layered diagnosis and URL reports | Lead with the first failing layer, then show what completed and what was skipped. Preview redactions before export. | One fixture per failure layer produces matching workbench, Markdown and JSON conclusions. Review the sample export for hostnames and user information. |
+| P2 | Passive inventory and saved discovery reports | Show source provenance, age and conflicting observations in saved evidence. Make incomplete runs and missing permissions visible. | Offline fixtures with stale, partial and conflicting data remain distinguishable in the report and exported CSV. |
+| P2 | Templates, probe and check | Improve template version errors, timeout wording and threshold units. Preserve the separate Nagios/Icinga exit-code contract. | Invalid template imports preserve the current template. Fixture outputs distinguish refused, timeout, unavailable, and the four monitoring statuses. |

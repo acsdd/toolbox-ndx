@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Text.Json;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,6 +27,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplyAppearance();
+        SizeChanged += (_, _) => UpdateLayoutForWidth();
+        SystemParameters.StaticPropertyChanged += OnSystemSettingChanged;
+        Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemSettingChanged;
         _runner.LineReceived += OnRunnerLine;
         _runner.ProgressReceived += OnRunnerProgress;
         CommandPicker.ItemsSource = ToolCatalog.All;
@@ -37,9 +42,57 @@ public partial class MainWindow : Window
         if (CommandPicker.Items.Count > 0) CommandPicker.SelectedIndex = 0;
         var located = CliLocator.Locate();
         CliStatus.Text = located is null
-            ? "tbndx command line was not found. Build src\\NetDx.Cli or publish beside the workbench."
-            : "tbndx: " + located.Value.FileName;
+            ? "Command line unavailable. Install or build tbndx alongside NetworkDX."
+            : "Command line ready  ·  tbndx";
     }
+
+    private bool _dayMode;
+
+    private void ThemeButton_Click(object sender, RoutedEventArgs e)
+    {
+        _dayMode = !_dayMode;
+        ApplyAppearance();
+    }
+
+    private void OnSystemSettingChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.HighContrast)) ApplyAppearance();
+    }
+
+    private void ApplyAppearance()
+    {
+        var contrast = SystemParameters.HighContrast;
+        var name = contrast ? "Contrast" : _dayMode ? "Day" : "Night";
+        var palette = new Uri($"/Toolbox-NetDx.Workbench;component/Themes/{name}.xaml", UriKind.Relative);
+        var dictionaries = Resources.MergedDictionaries;
+        var current = dictionaries.First(dictionary => dictionary.Contains("canvas"));
+        if (current.Source != palette)
+            dictionaries[dictionaries.IndexOf(current)] = new ResourceDictionary { Source = palette };
+
+        // The WPF Fluent theme supplies native control states, popups and focus indicators.
+#pragma warning disable WPF0001
+        ThemeMode = contrast ? ThemeMode.None : _dayMode ? ThemeMode.Light : ThemeMode.Dark;
+#pragma warning restore WPF0001
+        ThemeButton.Content = _dayMode ? "Night mode" : "Day mode";
+        ThemeButton.Visibility = contrast ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void UpdateLayoutForWidth()
+    {
+        var compact = ActualWidth < 860;
+        var columns = WorkbenchGrid.ColumnDefinitions;
+        columns[0].Width = new GridLength(compact ? 1 : 2, GridUnitType.Star);
+        columns[0].MaxWidth = compact ? double.PositiveInfinity : 420;
+        columns[1].Width = new GridLength(compact ? 0 : 14);
+        columns[2].Width = compact ? new GridLength(0) : new GridLength(3, GridUnitType.Star);
+        Grid.SetRow(OutputPanels, compact ? 1 : 0);
+        Grid.SetColumn(OutputPanels, compact ? 0 : 2);
+        OutputPanels.Margin = new Thickness(0, compact ? 12 : 0, 0, 0);
+        OutputPanels.Height = compact ? 440 : double.NaN;
+        WorkbenchScroll.VerticalScrollBarVisibility = compact ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+    }
+
+    private void OptionsChanged(object sender, RoutedEventArgs e) => UpdatePreview();
 
     private void CommandPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -57,6 +110,7 @@ public partial class MainWindow : Window
         }
 
         AuthCheck.Visibility = tool.RequiresAuthorization ? Visibility.Visible : Visibility.Collapsed;
+        AuthCheck.IsChecked = false;
         ToolSummary.Text = tool.Summary;
         UpdatePreview();
     }
@@ -68,9 +122,9 @@ public partial class MainWindow : Window
         {
             Text = parameter.Label + (parameter.Required ? " *" : string.Empty),
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x2B, 0x3A, 0x52)),
             Margin = new Thickness(0, 0, 0, 4)
         };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "text");
         stack.Children.Add(label);
 
         if (parameter.Kind == FieldKind.Toggle)
@@ -81,7 +135,8 @@ public partial class MainWindow : Window
         }
         else if (parameter.Kind == FieldKind.Choice && parameter.Choices is not null)
         {
-            var combo = new ComboBox { Height = 32, ItemsSource = parameter.Choices };
+            var combo = new ComboBox { MinHeight = 36, ItemsSource = parameter.Choices };
+            System.Windows.Automation.AutomationProperties.SetName(combo, parameter.Label);
             if (!string.IsNullOrWhiteSpace(parameter.DefaultValue) && parameter.Choices.Contains(parameter.DefaultValue))
                 combo.SelectedItem = parameter.DefaultValue;
             else if (parameter.Choices.Count > 0)
@@ -92,27 +147,31 @@ public partial class MainWindow : Window
         }
         else
         {
-            var box = new TextBox { Height = 32, Padding = new Thickness(8, 4, 8, 4), Text = parameter.DefaultValue ?? string.Empty };
+            var box = new TextBox { MinHeight = 36, Padding = new Thickness(8, 4, 8, 4), Text = parameter.DefaultValue ?? string.Empty };
+            System.Windows.Automation.AutomationProperties.SetName(box, parameter.Label);
             box.TextChanged += (_, _) => UpdatePreview();
             _textFields[parameter.Name] = box;
             stack.Children.Add(box);
         }
 
         if (!string.IsNullOrWhiteSpace(parameter.Help))
-            stack.Children.Add(new TextBlock
+        {
+            var help = new TextBlock
             {
                 Text = parameter.Help,
                 TextWrapping = TextWrapping.Wrap,
-                FontSize = 11,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x71, 0x80, 0x96)),
+                FontSize = 13,
                 Margin = new Thickness(0, 4, 0, 0)
-            });
+            };
+            help.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+            stack.Children.Add(help);
+        }
         return stack;
     }
 
     private IReadOnlyList<string> BuildArguments(ToolDefinition tool, bool includeJson)
     {
-        var arguments = new List<string>();
+        var arguments = new List<string> { tool.Command };
         if (tool.Command == "route")
         {
             arguments.Add("get");
@@ -259,6 +318,12 @@ public partial class MainWindow : Window
         SetBusy(true);
         _activeTerminal = terminal;
         _activeReport = report;
+        report.Clear();
+        if (ReferenceEquals(report, ReportBox))
+        {
+            DoctorSummary.Visibility = Visibility.Collapsed;
+            ReportBox.Visibility = Visibility.Visible;
+        }
         _cancellation = new CancellationTokenSource();
         AppendLine(terminal, "out: $ tbndx " + string.Join(' ', arguments));
 
@@ -283,6 +348,8 @@ public partial class MainWindow : Window
         {
             report.Text = payload;
             if (ReferenceEquals(report, CidrReport)) PopulateHosts(payload);
+            else if (result.ExitCode == 0 && arguments[0] == "doctor" && arguments.Contains("--json"))
+                ShowDoctorSummary(payload);
         }
         _running = false;
         SetBusy(false);
@@ -298,6 +365,24 @@ public partial class MainWindow : Window
         if (resume.Length > 0) { arguments.Add("--resume"); arguments.Add(resume); }
         var csv = CsvBox.Text.Trim();
         if (csv.Length > 0) { arguments.Add("--csv"); arguments.Add(csv); }
+    }
+
+    private void ShowDoctorSummary(string payload)
+    {
+        // An older or unexpected payload stays readable and exportable as raw output.
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var environment = document.RootElement.GetProperty("result").GetProperty("environment");
+            var fields = new[] { ("Operating system", "os"), ("OS architecture", "osArchitecture"),
+                ("Process architecture", "processArchitecture"), ("Runtime", "framework") };
+            var rows = fields.Select(field => KeyValuePair.Create(field.Item1, environment.GetProperty(field.Item2).GetString())).ToArray();
+            if (rows.Any(row => string.IsNullOrWhiteSpace(row.Value))) return;
+            DoctorFacts.ItemsSource = rows;
+            ReportBox.Visibility = Visibility.Collapsed;
+            DoctorSummary.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException) { }
     }
 
     private void PopulateHosts(string payload)

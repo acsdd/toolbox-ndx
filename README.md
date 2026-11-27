@@ -1,6 +1,12 @@
-# Toolbox-NetDx
+# NetworkDX
 
-**Release-candidate target:** Windows 10/11 x64 · .NET 10 · MIT
+Windows 10/11 x64 · .NET 10 · MIT
+
+NetworkDX is the Toolbox family's native network diagnostics workbench. Start it from a source checkout with `dotnet run --project src/NetDx.UI -c Release`. The portable and installed workbench executable is `Toolbox-NetDx.Workbench.exe`; its companion command remains `tbndx`.
+
+![NetworkDX workbench in Night mode](docs/previews/workbench-night.png)
+
+[Day mode](docs/previews/workbench-day.png) · [Suite integration plan](docs/suite-integration.md) · [Existing-tool enhancements](docs/existing-tools.md) · [Candidate tools](docs/tool-ideas.md)
 
 Toolbox-NetDx is a CLI-first Windows network diagnostic and inventory tool in the `toolbox-project` family. The command and executable are named `tbndx`. This early release candidate includes Windows adapter/route inspection, DNS diagnostics, HTTP/TLS timing, layered diagnosis, passive Tailscale/AD inventory, single-target TCP probes, and Nagios/Icinga checks.
 
