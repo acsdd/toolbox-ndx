@@ -113,7 +113,15 @@ $versionText = & $exe --version
 if ($LASTEXITCODE -ne 0 -or $versionText -notmatch "^$([regex]::Escape($commandName)) $([regex]::Escape($Version))$") {
     throw "Published executable version smoke test failed: '$versionText' (exit $LASTEXITCODE)."
 }
-$helpText = & $exe --help 2>&1 | Out-String
+# Windows PowerShell 5.1 turns redirected native stderr into a terminating
+# ErrorRecord under ErrorActionPreference=Stop; tbndx writes its banner to stderr.
+$previousEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+    $helpText = & $exe --help 2>&1 | Out-String
+} finally {
+    $ErrorActionPreference = $previousEap
+}
 if ($LASTEXITCODE -ne 0 -or $helpText -notmatch 'Usage:') { throw 'Published executable help smoke test failed.' }
 $doctorText = & $exe doctor --json
 if ($LASTEXITCODE -ne 0) { throw 'Published doctor smoke test failed.' }
