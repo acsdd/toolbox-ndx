@@ -1,3 +1,35 @@
+# Toolbox-NetDx 1.2.0 — support bundle review and proxy inspector
+
+**State:** Candidate only; not externally published. Unsigned. CLI command/executable: `tbndx`. Desktop workbench: `Toolbox-NetDx.Workbench.exe`.
+
+## Included
+
+### Support bundle review (`tbndx sanitize`, new)
+
+- `tbndx sanitize <envelope.json>` previews the identifying context in a saved tbndx envelope — the local username, the machine name and Windows paths — with the count and a real example for each category, then `--out <file>` writes a shareable copy where every occurrence is replaced by a stable placeholder (`[username]`, `[hostname]`, `[path1]`, `[path2]`, assigned in document order). The workbench gains a matching "Support bundle review" entry with a file picker and an optional destination field.
+- The source file is never modified; writing the redacted copy over the source is refused explicitly. Unreadable, malformed and non-envelope inputs get the same readable explanations as `compare`. Exit codes: 0 when the review completed, 1 when the input cannot be read.
+- Limitation stated on the record: whitespace-free paths are replaced as whole matches, so a path containing spaces inside prose is redacted only up to the first space — the preview shows exactly what will be replaced before anything is written.
+
+### Proxy settings inspector (`tbndx proxy`, new)
+
+- `tbndx proxy` shows the current user's proxy mode per source: the Windows user (WinINET) registry values (`ProxyEnable`, `ProxyServer`, `ProxyOverride`, `AutoConfigURL`) and the proxy environment variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`), each labelled with the registry or variable name it came from.
+- Direct, manual and auto-configuration are reported as distinct modes; when a configuration script URL is set it is printed but never downloaded or executed, and a leftover manual server beside an enabled script is called out. When the toggle is off but a server value remains, the stale value is still shown and the mode stays direct.
+- No request is sent anywhere; the workbench gains a bare "Proxy settings inspector" entry.
+
+### Fixed
+
+- The sanitize service now falls back to the machine's username and hostname when no explicit override is passed; the first build silently inspected with both disabled and reported every file as clean.
+
+### Tests
+
+- 122 tests (was 110): sanitize fixtures for category detection, document-order placeholders, source-file integrity, refusal to overwrite the source and readable input failures; proxy fixtures for the three modes, script-over-manual precedence, environment variables with bypass rules and the no-traffic note.
+
+## Verification performed
+
+- `dotnet build src/NetDx.sln -c Release`: 0 warnings, 0 errors; `dotnet test`: 122 passed, 0 failed.
+- Live probes on Windows 10 22H2: `sanitize` against a saved 1.1.0 report envelope found the `authorizedBy` username (1 occurrence), and the exported copy contains `[username]` with no trace of the original value; the source file stayed byte-identical. `proxy` matched the actual registry state (`ProxyEnable` 0, no `AutoConfigURL`, leftover `ProxyServer` shown, mode direct; no proxy environment variables).
+- Workbench `--self-test` passes with both new catalog entries; argument-vector fixtures verify the sanitize form (positional file plus optional `--out`) and the bare proxy vector.
+
 # Toolbox-NetDx 1.1.0 — comparison and outcome-accuracy release
 
 **State:** Candidate only; not externally published. Unsigned. CLI command/executable: `tbndx`. Desktop workbench: `Toolbox-NetDx.Workbench.exe`.

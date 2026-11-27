@@ -120,6 +120,15 @@ public static class ToolCatalog
                 new ToolParameter("baseline", "Baseline report", "Path to the earlier envelope (--json output).", FieldKind.File, true, true),
                 new ToolParameter("current", "Current report", "Path to the later envelope.", FieldKind.File, true, true)
             ]),
+        new("Support bundle review", "sanitize",
+            "Preview identifying context in a saved envelope and save a shareable redacted copy.", false,
+            [
+                new ToolParameter("file", "Report file", "Path to the saved envelope (--json output).", FieldKind.File, true, true),
+                new ToolParameter("out", "Redacted copy", "Where to write the shareable copy; empty shows the preview only.", FieldKind.File)
+            ]),
+        new("Proxy settings inspector", "proxy",
+            "Show the user's proxy mode, bypass rules and the source of each setting. Never fetches a script.", false,
+            []),
         new("Nagios/Icinga check", "check",
             "Single-target plugin output with status, exit code and performance data.", false,
             [

@@ -10,7 +10,9 @@ using NetDx.Core.Format;
 using NetDx.Core.Model;
 using NetDx.Core.Network;
 using NetDx.Core.Probe;
+using NetDx.Core.Proxy;
 using NetDx.Core.Redaction;
+using NetDx.Core.Sanitize;
 using NetDx.Discovery;
 
 namespace NetDx.Cli;
@@ -50,6 +52,8 @@ internal static partial class Program
                 "probe" => await RunProbeAsync(options).ConfigureAwait(false),
                 "check" => await RunCheckAsync(options).ConfigureAwait(false),
                 "compare" => RunCompare(options),
+                "sanitize" => RunSanitize(options),
+                "proxy" => RunProxy(options),
                 "help" => PrintUsage(),
                 null => PrintUsage(),
                 _ => PrintUsage(options.Command)
@@ -86,6 +90,42 @@ internal static partial class Program
             Verdict.Warning or Verdict.Failed => ExitCodes.DiagnosticFailure,
             _ => ExitCodes.Inconclusive
         };
+    }
+
+    private static int RunSanitize(CliArguments options)
+    {
+        if (options.Positionals.Count != 1)
+            throw new ArgumentException("Usage: tbndx sanitize <envelope.json> [--out <redacted.json>] [--json]");
+        var report = new SanitizeService().Sanitize(options.Positionals[0], options.GetValue("out"));
+        if (options.Json)
+        {
+            WriteJson(CreateEnvelope("sanitize", report, report.Verdict, report.Findings, report.TimestampUtc, report.Duration));
+        }
+        else
+        {
+            foreach (var line in SanitizePresentation.PreviewLines(report)) Console.Out.WriteLine(line);
+        }
+
+        return report.Verdict == Verdict.Ok ? ExitCodes.Ok : ExitCodes.DiagnosticFailure;
+    }
+
+    private static int RunProxy(CliArguments options)
+    {
+        if (options.Positionals.Count != 0)
+            throw new ArgumentException("Usage: tbndx proxy [--json]");
+        var started = DateTimeOffset.UtcNow;
+        var report = new ProxyInspectorService().Inspect();
+        if (options.Json)
+        {
+            WriteJson(CreateEnvelope("proxy", report, report.Verdict, report.Findings, started,
+                DateTimeOffset.UtcNow - started));
+        }
+        else
+        {
+            foreach (var line in ProxyPresentation.EffectiveLines(report)) Console.Out.WriteLine(line);
+        }
+
+        return ExitCodes.Ok;
     }
 
     private static int RunDoctor(CliArguments options)
@@ -1290,6 +1330,8 @@ internal static partial class Program
         Console.Error.WriteLine($"  {name} probe --target <host-or-ip> --scope <exact-host-or-cidr> --ports <p1,p2,...> --ack-authorized [--json]");
         Console.Error.WriteLine($"  {name} check --type tcp|http|dns|tls --target <host-or-url> [--port <n>] [--warning-ms <n>] [--critical-ms <n>]");
         Console.Error.WriteLine($"  {name} compare <baseline-envelope.json> <current-envelope.json> [--json]");
+        Console.Error.WriteLine($"  {name} sanitize <envelope.json> [--out <redacted.json>] [--json]");
+        Console.Error.WriteLine($"  {name} proxy [--json]");
         Console.Error.WriteLine($"  {name} --help");
         Console.Error.WriteLine($"  {name} --version");
         Console.Error.WriteLine();

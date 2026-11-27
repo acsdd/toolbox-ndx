@@ -25,6 +25,7 @@ public sealed class WorkbenchArgumentsTests
     {
         Assert.Equal(["doctor"], Build("Environment doctor"));
         Assert.Equal(["adapters"], Build("Adapter inventory"));
+        Assert.Equal(["proxy"], Build("Proxy settings inspector"));
         Assert.Equal(["doctor", "--json"], Build("Environment doctor", json: true));
     }
 
@@ -151,6 +152,16 @@ public sealed class WorkbenchArgumentsTests
                 values["baseline"] = "C:\\Reports\\before.json";
                 values["current"] = "C:\\Reports\\after.json";
             }));
+    }
+
+    [Fact]
+    public void Sanitize_takes_a_positional_file_and_an_optional_out_flag()
+    {
+        Assert.Equal(["sanitize", "C:\\Reports\\run.json"],
+            Build("Support bundle review", values => { values["file"] = "C:\\Reports\\run.json"; }));
+        Assert.Equal(["sanitize", "C:\\Reports\\run.json", "--out", "C:\\Share\\run.json"],
+            Build("Support bundle review",
+                values => { values["file"] = "C:\\Reports\\run.json"; values["out"] = "C:\\Share\\run.json"; }));
     }
 
     [Fact]

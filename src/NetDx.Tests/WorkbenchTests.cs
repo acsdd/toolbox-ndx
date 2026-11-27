@@ -15,7 +15,7 @@ public sealed class WorkbenchTests
         Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.Title)));
 
         var commands = tools.Select(tool => tool.Command).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        foreach (var expected in new[] { "doctor", "dns", "adapters", "route", "http", "tls", "diagnose", "report", "templates", "inventory", "probe", "check", "compare" })
+        foreach (var expected in new[] { "doctor", "dns", "adapters", "route", "http", "tls", "diagnose", "report", "templates", "inventory", "probe", "check", "compare", "sanitize", "proxy" })
             Assert.Contains(expected, commands);
 
         Assert.Contains(tools, tool => tool.RequiresAuthorization && tool.Command == "probe");
