@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _cancellation;
     private ToolDefinition? _tool;
     private bool _running;
+    private int _runSequence;
     private TextBox? _activeTerminal;
     private TextBox? _activeReport;
 
@@ -35,6 +36,8 @@ public partial class MainWindow : Window
         _runner.ProgressReceived += OnRunnerProgress;
         CommandPicker.ItemsSource = ToolCatalog.All;
         CommandPicker.DisplayMemberPath = nameof(ToolDefinition.Title);
+        // A scope edit invalidates a previously given scan acknowledgement.
+        CidrBox.TextChanged += (_, _) => { if (CidrAuth.IsChecked == true) CidrAuth.IsChecked = false; };
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -150,6 +153,8 @@ public partial class MainWindow : Window
             var box = new TextBox { MinHeight = 36, Padding = new Thickness(8, 4, 8, 4), Text = parameter.DefaultValue ?? string.Empty };
             System.Windows.Automation.AutomationProperties.SetName(box, parameter.Label);
             box.TextChanged += (_, _) => UpdatePreview();
+            if (_tool is { RequiresAuthorization: true } && parameter.Name == "scope")
+                box.TextChanged += (_, _) => { if (AuthCheck.IsChecked == true) AuthCheck.IsChecked = false; };
             _textFields[parameter.Name] = box;
             stack.Children.Add(box);
         }
@@ -169,40 +174,18 @@ public partial class MainWindow : Window
         return stack;
     }
 
-    private IReadOnlyList<string> BuildArguments(ToolDefinition tool, bool includeJson)
+    private WorkbenchFieldValues CollectFieldValues()
     {
-        var arguments = new List<string> { tool.Command };
-        if (tool.Command == "route")
-        {
-            arguments.Add("get");
-        }
-        foreach (var parameter in tool.Parameters)
-        {
-            if (parameter.Kind == FieldKind.Toggle)
-            {
-                if (_toggleFields.TryGetValue(parameter.Name, out var toggle) && toggle.IsChecked == true)
-                    arguments.Add("--" + parameter.Name);
-                continue;
-            }
-            string value;
-            if (parameter.Kind == FieldKind.Choice)
-            {
-                if (!_comboFields.TryGetValue(parameter.Name, out var combo) || combo.SelectedItem is null) continue;
-                value = combo.SelectedItem.ToString() ?? string.Empty;
-            }
-            else
-            {
-                if (!_textFields.TryGetValue(parameter.Name, out var box)) continue;
-                value = box.Text.Trim();
-            }
-            if (string.IsNullOrWhiteSpace(value)) continue;
-            if (parameter.Positional) arguments.Add(value);
-            else arguments.Add("--" + parameter.Name);
-            if (!parameter.Positional) arguments.Add(value);
-        }
-        if (includeJson) arguments.Add("--json");
-        return arguments;
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, box) in _textFields) values[name] = box.Text;
+        foreach (var (name, combo) in _comboFields) values[name] = combo.SelectedItem?.ToString() ?? string.Empty;
+        var toggles = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, toggle) in _toggleFields) toggles[name] = toggle.IsChecked == true;
+        return new WorkbenchFieldValues(values, toggles);
     }
+
+    private IReadOnlyList<string> BuildArguments(ToolDefinition tool, bool includeJson)
+        => ArgumentBuilder.Build(tool, CollectFieldValues(), includeJson, AuthCheck.IsChecked == true);
 
     private void UpdatePreview()
     {
@@ -306,6 +289,13 @@ public partial class MainWindow : Window
     private async Task ExecuteAsync(IReadOnlyList<string> arguments, TextBox terminal, TextBox report,
         string completionTemplate)
     {
+        // Every attempt owns its own output: the report is cleared first so a failed or
+        // canceled run can never leave the previous run's result behind for export.
+        var runId = ++_runSequence;
+        _activeTerminal = terminal;
+        _activeReport = report;
+        report.Clear();
+        report.Tag = null;
         var located = CliLocator.Locate();
         if (located is null)
         {
@@ -316,9 +306,6 @@ public partial class MainWindow : Window
 
         _running = true;
         SetBusy(true);
-        _activeTerminal = terminal;
-        _activeReport = report;
-        report.Clear();
         if (ReferenceEquals(report, ReportBox))
         {
             DoctorSummary.Visibility = Visibility.Collapsed;
@@ -339,16 +326,20 @@ public partial class MainWindow : Window
             ExitStatus.Text = "Failed";
             _running = false;
             SetBusy(false);
+            _cancellation.Dispose();
+            _cancellation = null;
             return;
         }
 
-        ExitStatus.Text = string.Format(CultureInfo.InvariantCulture, completionTemplate, result.ExitCode);
+        var canceled = _cancellation.IsCancellationRequested;
+        ExitStatus.Text = canceled ? "Canceled" : string.Format(CultureInfo.InvariantCulture, completionTemplate, result.ExitCode);
         var payload = string.IsNullOrWhiteSpace(result.StandardOutput) ? result.StandardError : result.StandardOutput;
         if (payload.Length > 0)
         {
             report.Text = payload;
+            report.Tag = runId;
             if (ReferenceEquals(report, CidrReport)) PopulateHosts(payload);
-            else if (result.ExitCode == 0 && arguments[0] == "doctor" && arguments.Contains("--json"))
+            else if (!canceled && result.ExitCode == 0 && arguments[0] == "doctor" && arguments.Contains("--json"))
                 ShowDoctorSummary(payload);
         }
         _running = false;
@@ -447,6 +438,12 @@ public partial class MainWindow : Window
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
         var source = Tabs.SelectedIndex == 1 ? CidrReport : ReportBox;
+        if (source.Tag is not int)
+        {
+            MessageBox.Show(this, "This result does not belong to a finished run. Run the command again to export it.",
+                "Toolbox-NetDx", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         var content = source.Text;
         if (string.IsNullOrWhiteSpace(content))
         {
@@ -454,12 +451,22 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        // The suggested extension follows the finished run's output, not a fixed default.
+        var trimmed = content.TrimStart();
+        var isJson = trimmed.StartsWith('{');
+        var isMarkdown = !isJson && trimmed.StartsWith('#');
+        var extension = isJson ? ".json" : isMarkdown ? ".md" : ".txt";
+        var baseName = Tabs.SelectedIndex == 1 ? "network-scan-report" : "network-result";
         var dialog = new SaveFileDialog
         {
             Title = "Export Toolbox-NetDx result",
-            Filter = "Text file (*.txt)|*.txt|Markdown (*.md)|*.md|JSON (*.json)|*.json|All files (*.*)|*.*",
-            FileName = Tabs.SelectedIndex == 1 ? "network-scan-report" : "network-result",
-            DefaultExt = ".txt"
+            Filter = isJson
+                ? "JSON (*.json)|*.json|Text file (*.txt)|*.txt|Markdown (*.md)|*.md|All files (*.*)|*.*"
+                : isMarkdown
+                    ? "Markdown (*.md)|*.md|Text file (*.txt)|*.txt|JSON (*.json)|*.json|All files (*.*)|*.*"
+                    : "Text file (*.txt)|*.txt|Markdown (*.md)|*.md|JSON (*.json)|*.json|All files (*.*)|*.*",
+            FileName = baseName + extension,
+            DefaultExt = extension
         };
         if (dialog.ShowDialog(this) != true) return;
         File.WriteAllText(dialog.FileName, content);

@@ -35,7 +35,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <Company>toolbox-project contributors</Company>
     <Copyright>Copyright (c) 2026 toolbox-project contributors</Copyright>
   </PropertyGroup>

@@ -92,8 +92,8 @@ public static class ToolCatalog
             "List, import or export user JSON scan templates.", false,
             [
                 new ToolParameter("action", "Action", "Template operation.", FieldKind.Choice, true, true, "list", ["list", "import", "export"]),
-                new ToolParameter("file", "Template file", "JSON file to import.", FieldKind.File),
-                new ToolParameter("name", "Template name", "Template to export.", FieldKind.Text),
+                new ToolParameter("file", "Template file", "JSON file to import (after the action).", FieldKind.File, false, true),
+                new ToolParameter("name", "Template name", "Template to export (after the action).", FieldKind.Text, false, true),
                 new ToolParameter("out", "Export to", "Destination path for the exported template.", FieldKind.File)
             ]),
         new("Passive inventory", "inventory",
