@@ -1,0 +1,31 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+*.user
+*.suo
+.vs/
+
+# Publish output
+publish/
+
+# Vendored third-party binaries are checked in on purpose (LGPL relinking duty).
+# Only ignore the archives, never the extracted files.
+third-party/**/*.zip
+third-party/**/*.tar.gz
+
+# Node / web
+node_modules/
+web/**/dist/
+web/**/coverage/
+npm-debug.log*
+yarn-error.log*
+
+# Tooling
+.vscode/
+.idea/
+*.DotSettings.user
+
+# Local diagnostics output produced by tbndx itself
+*.pcapng
+tbndx-export-*.zip

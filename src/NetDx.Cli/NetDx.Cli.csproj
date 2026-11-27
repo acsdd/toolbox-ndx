@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>NetDx.Cli</RootNamespace>
+    <!-- The executable name is the command name: tbndx.exe -->
+    <AssemblyName>$(ToolCommandName)</AssemblyName>
+    <Description>Toolbox-NetDx command line interface.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NetDx.Core\NetDx.Core.csproj" />
+    <ProjectReference Include="..\NetDx.Discovery\NetDx.Discovery.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Toolbox-NetDx Diagnostic Result",
+  "description": "The payload of a single diagnostic. Concrete result types (for example the doctor report) extend this shape with their own fields, which is why additionalProperties is permitted here.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "kind",
+    "target",
+    "verdict",
+    "timestampUtc",
+    "duration",
+    "findings",
+    "data"
+  ],
+  "properties": {
+    "kind": {
+      "description": "Discriminator for the kind of diagnostic, e.g. \"dns\", \"http\", \"tls\", \"route\", \"doctor\".",
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "description": "What was inspected, e.g. \"example.com:443\" or \"localhost\".",
+      "type": "string",
+      "minLength": 1
+    },
+    "verdict": {
+      "description": "Overall outcome of the diagnostic.",
+      "$ref": "#/$defs/Verdict"
+    },
+    "timestampUtc": {
+      "description": "UTC timestamp at which the diagnostic started.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration": {
+      "description": "Elapsed time as an ISO 8601 duration, e.g. \"PT0S\", \"PT1M30.5S\", \"P1DT0S\".",
+      "type": "string",
+      "pattern": "^P(?=.+)(?:[0-9]+D)?(?:T(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+(?:\\.[0-9]+)?S)?)?$"
+    },
+    "summary": {
+      "description": "One-line human summary of the outcome. May be null.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "findings": {
+      "description": "Observations that explain or qualify the result.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DiagnosticFinding"
+      }
+    },
+    "data": {
+      "description": "Kind-specific payload. The shape depends on `kind` and is not constrained here.",
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "Verdict": {
+      "description": "Overall outcome of a diagnostic.",
+      "type": "string",
+      "enum": [
+        "Ok",
+        "Warning",
+        "Failed",
+        "Inconclusive",
+        "Skipped",
+        "Unsupported"
+      ]
+    },
+    "Severity": {
+      "description": "Severity of an individual finding.",
+      "type": "string",
+      "enum": [
+        "Info",
+        "Warning",
+        "Error"
+      ]
+    },
+    "DiagnosticFinding": {
+      "description": "A single observation that explains or qualifies a result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "description": "Stable, machine-readable identifier, e.g. \"DNS_NO_RESPONSE\". Stable across releases so that automation can match on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "message": {
+          "description": "Human-readable description of the finding.",
+          "type": "string",
+          "minLength": 1
+        },
+        "remedy": {
+          "description": "What the user should do about it, when Toolbox-NetDx can say. May be null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "description": "Supporting data. The shape is specific to `code` and is not constrained here.",
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "DiagnosticResult": {
+      "$ref": "#"
+    },
+    "LayerTimelineEntry": {
+      "description": "One step of the layered diagnosis timeline: interface -> route -> dns -> port -> tls -> http.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layer",
+        "verdict",
+        "duration"
+      ],
+      "properties": {
+        "layer": {
+          "description": "The stack layer this entry describes.",
+          "type": "string",
+          "enum": [
+            "interface",
+            "route",
+            "dns",
+            "port",
+            "tls",
+            "http"
+          ]
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "duration": {
+          "description": "Time spent in this layer as an ISO 8601 duration.",
+          "type": "string",
+          "pattern": "^P(?=.+)(?:[0-9]+D)?(?:T(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+(?:\\.[0-9]+)?S)?)?$"
+        },
+        "detail": {
+          "description": "Short human-readable detail. May be null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

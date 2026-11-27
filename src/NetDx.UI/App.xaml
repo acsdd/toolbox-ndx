@@ -1,0 +1,1 @@
+<Application x:Class="NetDx.UI.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><Application.Resources><SolidColorBrush x:Key="Ink" Color="#17243A"/><SolidColorBrush x:Key="Accent" Color="#176B87"/></Application.Resources></Application>

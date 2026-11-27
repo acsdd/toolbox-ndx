@@ -1,0 +1,26 @@
+using System.Text.Json;
+using NetDx.Core.Redaction;
+using Xunit;
+
+namespace NetDx.Tests;
+
+public sealed class RedactorTests
+{
+    [Fact]
+    public void Json_redaction_masks_headers_query_parameters_and_named_secrets()
+    {
+        const string input = """{"headers":{"Authorization":"Bearer abc.def","Cookie":"sid=secret"},"url":"https://user:pass@example.test/path?token=abc&keep=yes","password":"p4ss","note":"ordinary text"}""";
+        var output = new Redactor().RedactJson(input);
+        using var document = JsonDocument.Parse(output);
+        var root = document.RootElement;
+
+        Assert.Equal("REDACTED", root.GetProperty("headers").GetProperty("Authorization").GetString());
+        Assert.Equal("REDACTED", root.GetProperty("headers").GetProperty("Cookie").GetString());
+        Assert.Equal("REDACTED", root.GetProperty("password").GetString());
+        var url = root.GetProperty("url").GetString()!;
+        Assert.DoesNotContain("user:pass", url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("token=REDACTED", url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("keep=yes", url, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("ordinary text", root.GetProperty("note").GetString());
+    }
+}

@@ -1,0 +1,164 @@
+<Window x:Class="NetDx.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Toolbox-NetDx | Workbench" Height="880" Width="1400" MinHeight="700" MinWidth="1120"
+        Background="#F3F6FA" FontFamily="Segoe UI" Loaded="Window_Loaded">
+  <Grid Margin="20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <DockPanel Margin="0,0,0,14">
+      <StackPanel>
+        <TextBlock Text="TOOLBOX-NETDX" FontSize="12" FontWeight="Bold" Foreground="#176B87"/>
+        <TextBlock Text="Network diagnostics workbench" FontSize="26" FontWeight="SemiBold" Foreground="#17243A"/>
+        <TextBlock x:Name="CliStatus" FontSize="11" Foreground="#68788E" Margin="0,4,0,0"/>
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Right" Text="Windows x64 · .NET 10" VerticalAlignment="Top"
+                 Foreground="#68788E" HorizontalAlignment="Right"/>
+    </DockPanel>
+
+    <TabControl x:Name="Tabs" Grid.Row="1" Background="Transparent" BorderThickness="0">
+      <TabItem Header="Command workbench">
+        <Grid Margin="0,12,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340"/>
+            <ColumnDefinition Width="14"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <TextBlock Text="TOOL" FontSize="11" FontWeight="Bold" Foreground="#718096"/>
+                <ComboBox x:Name="CommandPicker" Margin="0,8,0,8" Height="36" SelectionChanged="CommandPicker_SelectionChanged"/>
+                <TextBlock x:Name="ToolSummary" TextWrapping="Wrap" FontSize="11" Foreground="#68788E" Margin="0,0,0,14"/>
+
+                <TextBlock Text="PARAMETERS" FontSize="11" FontWeight="Bold" Foreground="#718096"/>
+                <StackPanel x:Name="FieldsPanel" Margin="0,8,0,12"/>
+
+                <CheckBox x:Name="AuthCheck" Content="I am authorized to run this active action" Margin="0,4,0,10" Foreground="#9A4D23"/>
+                <CheckBox x:Name="JsonCheck" Content="Machine-readable JSON output" IsChecked="True" Margin="0,0,0,14"/>
+
+                <WrapPanel>
+                  <Button x:Name="RunButton" Content="Run command" Padding="15,9" Background="#176B87" Foreground="White" BorderThickness="0" Click="RunButton_Click"/>
+                  <Button x:Name="CancelButton" Content="Cancel" Padding="15,9" Margin="8,0,0,0" IsEnabled="False" Click="CancelButton_Click"/>
+                </WrapPanel>
+
+                <TextBlock Text="COMMAND PREVIEW" FontSize="11" FontWeight="Bold" Foreground="#718096" Margin="0,16,0,0"/>
+                <TextBlock x:Name="CommandPreview" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#64748B" FontFamily="Consolas"/>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+
+          <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*"/>
+              <RowDefinition Height="12"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Border Background="#101A2A" CornerRadius="10" Padding="14">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                  <TextBlock Text="LIVE OUTPUT" Foreground="#A9C7D7" FontWeight="Bold"/>
+                  <TextBlock x:Name="ExitStatus" Text="Ready" Foreground="#70D6A5" Margin="16,0,0,0"/>
+                </StackPanel>
+                <TextBox x:Name="OutputBox" Background="#101A2A" Foreground="#D9E6F0" BorderThickness="0" FontFamily="Consolas"
+                         FontSize="13" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+              </DockPanel>
+            </Border>
+            <Border Grid.Row="2" Background="White" CornerRadius="10" Padding="14">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                  <TextBlock Text="RESULT" Foreground="#17243A" FontWeight="Bold"/>
+                  <Button Content="Save / Export" Margin="12,0,0,0" Padding="10,4" Click="SaveButton_Click"/>
+                </StackPanel>
+                <TextBox x:Name="ReportBox" Background="White" Foreground="#26364D" BorderThickness="0" FontFamily="Consolas"
+                         FontSize="12" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+              </DockPanel>
+            </Border>
+          </Grid>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="CIDR discovery">
+        <Grid Margin="0,12,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380"/>
+            <ColumnDefinition Width="14"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <TextBlock Text="EXPLICIT NETWORK SCOPE" FontSize="11" FontWeight="Bold" Foreground="#718096"/>
+                <TextBlock Text="IPv4 CIDR" Margin="0,12,0,5"/>
+                <TextBox x:Name="CidrBox" Height="34" Padding="8" Text="192.168.0.0/24"/>
+                <CheckBox x:Name="CidrAuth" Content="I am authorized to scan this network" Margin="0,14,0,14" Foreground="#9A4D23"/>
+
+                <TextBlock Text="CHECKPOINT, RESUME AND EXPORT" FontSize="11" FontWeight="Bold" Foreground="#718096"/>
+                <TextBox x:Name="CheckpointBox" Height="30" Padding="8" Margin="0,8,0,4" ToolTip="Optional JSON checkpoint file. Completed hosts are written while the scan runs."/>
+                <TextBlock Text="Checkpoint file" FontSize="10" Foreground="#68788E" Margin="0,0,0,8"/>
+                <TextBox x:Name="ResumeBox" Height="30" Padding="8" Margin="0,0,0,4" ToolTip="Optional checkpoint to resume from. Hosts already finished are not probed again."/>
+                <TextBlock Text="Resume from checkpoint" FontSize="10" Foreground="#68788E" Margin="0,0,0,8"/>
+                <TextBox x:Name="CsvBox" Height="30" Padding="8" ToolTip="Optional CSV export path for the scan result."/>
+                <TextBlock Text="CSV export path" FontSize="10" Foreground="#68788E" Margin="0,0,0,10"/>
+
+                <Button x:Name="QuickButton" Content="1 · Quick discovery" Padding="12,9" Background="#176B87" Foreground="White" BorderThickness="0" Click="QuickButton_Click"/>
+                <TextBlock Text="Quick discovery lists responsive hosts in the scope using the quick budget profile."
+                           TextWrapping="Wrap" FontSize="11" Foreground="#718096" Margin="0,6,0,14"/>
+
+                <TextBlock Text="DISCOVERED HOSTS (tick the machines to sweep)" FontSize="11" FontWeight="Bold" Foreground="#718096"/>
+                <ListBox x:Name="HostList" Height="240" Margin="0,8,0,10" SelectionMode="Extended"
+                         DisplayMemberPath="Display" ItemsSource="{Binding Hosts, RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+                <Button x:Name="CompleteButton" Content="2 · Complete discovery (selected)" Padding="12,9" Background="#234C69" Foreground="White" BorderThickness="0" Click="CompleteButton_Click"/>
+                <TextBlock Text="Complete discovery sweeps TCP 1-65535 for the selected hosts in one extended-budget run and updates as each machine finishes."
+                           TextWrapping="Wrap" FontSize="11" Foreground="#718096" Margin="0,6,0,0"/>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+
+          <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+              <RowDefinition Height="12"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,10">
+              <TextBlock x:Name="ScanStatus" Text="Idle" Foreground="#68788E" FontSize="11"/>
+              <ProgressBar x:Name="ScanProgress" Height="6" Margin="0,6,0,0" Minimum="0" Maximum="100"/>
+              <TextBlock x:Name="BackgroundNotice" Visibility="Collapsed" Margin="0,6,0,0" FontSize="11" Foreground="#9A4D23"
+                         Text="Scan running in the background - the prioritized ports are reported first and the remaining ports keep streaming in. Use Cancel to stop it."/>
+            </StackPanel>
+            <Border Grid.Row="1" Background="#101A2A" CornerRadius="10" Padding="14">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="SCAN OUTPUT / HOST PROGRESS" Foreground="#A9C7D7" FontWeight="Bold" Margin="0,0,0,10"/>
+                <TextBox x:Name="CidrOutput" Background="#101A2A" Foreground="#D9E6F0" BorderThickness="0" FontFamily="Consolas"
+                         IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+              </DockPanel>
+            </Border>
+            <Border Grid.Row="3" Background="White" CornerRadius="10" Padding="14">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                  <TextBlock Text="SCAN REPORT" FontWeight="Bold"/>
+                  <Button Content="Save / Export" Margin="12,0,0,0" Padding="10,4" Click="SaveButton_Click"/>
+                </StackPanel>
+                <TextBox x:Name="CidrReport" Background="White" Foreground="#26364D" BorderThickness="0" FontFamily="Consolas"
+                         FontSize="12" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+              </DockPanel>
+            </Border>
+          </Grid>
+        </Grid>
+      </TabItem>
+    </TabControl>
+
+    <TextBlock Grid.Row="2" Margin="0,12,0,0" FontSize="11" Foreground="#68788E" TextWrapping="Wrap"
+               Text="Active tools require an explicit scope and the authorization acknowledgement. The workbench never expands a scope or discovers networks on its own."/>
+  </Grid>
+</Window>

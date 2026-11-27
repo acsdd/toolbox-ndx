@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Toolbox-NetDx Inventory Document",
+  "description": "The payload of the inventory command: every device discovered across the requested sources, plus the sources that were actually queried and the time the inventory was taken.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "devices",
+    "generatedAtUtc",
+    "sources",
+    "sourceWarnings"
+  ],
+  "properties": {
+    "devices": {
+      "description": "Every device that was identified, including devices seen by only one source.",
+      "type": "array",
+      "items": {
+        "$ref": "device.schema.json#/$defs/Device"
+      }
+    },
+    "generatedAtUtc": {
+      "description": "UTC timestamp at which the inventory was taken.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "sources": {
+      "description": "The sources that were queried for this inventory, e.g. [\"tailscale\", \"ad\", \"dns\", \"arp\", \"dhcp\"].",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sourceWarnings": {
+      "description": "Partial-source warnings, including unavailable sources or access-denied details. Secrets are never included.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "InventoryDocument": {
+      "$ref": "#"
+    }
+  }
+}

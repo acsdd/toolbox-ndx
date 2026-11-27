@@ -1,0 +1,12 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <Platform>x64</Platform>
+    <SuppressPdbOutput>true</SuppressPdbOutput>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.1</ProductVersion>
+    <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildProjectDirectory)\..\..\artifacts\publish\1.0.1\win-x64</PublishDir>
+    <OutputName>Toolbox-NetDx-$(ProductVersion)-win-x64</OutputName>
+    <OutputPath Condition="'$(ReleaseOutput)' != ''">$(ReleaseOutput)\</OutputPath>
+    <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);PublishDir=$(PublishDir);RuntimeLicensePath=$(RuntimeLicensePath);RuntimeThirdPartyNoticesPath=$(RuntimeThirdPartyNoticesPath)</DefineConstants>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="Toolbox-NetDx"
+      Manufacturer="toolbox-project contributors"
+      Version="$(var.ProductVersion)"
+      UpgradeCode="E6B5F839-7E50-4F42-A9D8-C0C3D8C88E50"
+      Scope="perUser">
+    <SummaryInformation Description="Toolbox-NetDx Windows network diagnostics CLI and desktop workbench" Manufacturer="toolbox-project contributors" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Toolbox-NetDx is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLDIR" Name="Toolbox-NetDx">
+          <Directory Id="DOCSDIR" Name="docs" />
+          <Directory Id="DOTNETRUNTIMEDIR" Name="dotnet-runtime" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="Toolbox-NetDx" Level="1">
+      <ComponentGroupRef Id="ApplicationFiles" />
+      <ComponentGroupRef Id="DocumentationFiles" />
+      <ComponentGroupRef Id="RuntimeNoticeFiles" />
+      <ComponentRef Id="AddToUserPath" />
+      <ComponentRef Id="CleanupProgramsFolder" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLDIR">
+      <Component Id="NetDxApplicationFiles" Guid="8D67FE99-2C4F-4B9F-A5C0-A2A2DB26BE42">
+        <File Id="NetDxExe" Source="$(var.PublishDir)\tbndx.exe" />
+        <File Id="NetDxWorkbenchExe" Source="$(var.PublishDir)\Toolbox-NetDx.Workbench.exe" />
+        <File Id="LicenseFile" Source="..\..\LICENSE" />
+        <File Id="NoticesFile" Source="..\..\THIRD-PARTY-NOTICES.md" ShortName="3RDPARTY.MD" />
+        <File Id="ReadmeFile" Source="..\..\README.md" ShortName="README.MD" />
+        <File Id="ReleaseNotesFile" Source="..\..\RELEASE-NOTES.md" ShortName="RELEASE.MD" />
+        <RemoveFolder Id="RemoveNetDxInstallFolder" Directory="INSTALLDIR" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\toolbox-project\Toolbox-NetDx" Name="ApplicationFiles" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+    <ComponentGroup Id="DocumentationFiles" Directory="DOCSDIR">
+      <Component Id="NetDxInventoryGuide" Guid="2FFBB2DB-9D94-4B0B-86C8-6D99E3980E15">
+        <File Id="InventoryGuide" Source="..\..\docs\inventory-quickstart.md" />
+        <RemoveFolder Id="RemoveDocsFolder" Directory="DOCSDIR" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\toolbox-project\Toolbox-NetDx" Name="InventoryGuide" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+    <ComponentGroup Id="RuntimeNoticeFiles" Directory="DOTNETRUNTIMEDIR">
+      <Component Id="NetDxRuntimeNotices" Guid="F6A0DABF-D346-4B1F-9DA9-A15A6D305FAC">
+        <File Id="RuntimeLicenseFile" Source="$(var.RuntimeLicensePath)" ShortName="LICENSE.TXT" />
+        <File Id="RuntimeThirdPartyNoticesFile" Source="$(var.RuntimeThirdPartyNoticesPath)" ShortName="3RDPARTY.TXT" />
+        <RemoveFolder Id="RemoveDotNetRuntimeNoticesFolder" Directory="DOTNETRUNTIMEDIR" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\toolbox-project\Toolbox-NetDx" Name="RuntimeNotices" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <Component Id="AddToUserPath" Directory="INSTALLDIR" Guid="0E9FBACD-28DE-4B8B-86EF-7C7F37D55E08">
+      <Environment Id="NetDxUserPath" Name="PATH" Value="[INSTALLDIR]" Part="last" Action="set" System="no" />
+      <RegistryValue Root="HKCU" Key="Software\toolbox-project\Toolbox-NetDx" Name="PathEntry" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Component Id="CleanupProgramsFolder" Directory="ProgramsFolder" Guid="A60442F3-8D8D-40C8-97FD-0C63E3F5D473">
+      <RemoveFolder Id="RemoveNetDxProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\toolbox-project\Toolbox-NetDx" Name="ProgramsFolder" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

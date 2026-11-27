@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Toolbox-NetDx Device",
+  "description": "A single device discovered by the inventory module, together with the observations that were correlated to identify it, the confidence of that correlation, and any findings raised against it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "classification",
+    "confidence",
+    "observations",
+    "addresses",
+    "identity",
+    "findings"
+  ],
+  "properties": {
+    "id": {
+      "description": "Stable identifier derived from the correlation keys, so the same device keeps the same id across runs.",
+      "type": "string",
+      "minLength": 1
+    },
+    "primaryName": {
+      "description": "Best-known name for the device, chosen from the correlated observations. May be null when no source supplied a name.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "classification": {
+      "$ref": "#/$defs/DeviceClassification"
+    },
+    "confidence": {
+      "description": "Overall confidence that the correlated observations describe one physical device, from 0 to 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "observations": {
+      "description": "Every observation that contributed to this device.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Observation"
+      }
+    },
+    "addresses": {
+      "description": "Known addresses for the device.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DeviceAddress"
+      }
+    },
+    "identity": {
+      "description": "Claims about who or what owns the device.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/IdentityClaim"
+      }
+    },
+    "findings": {
+      "description": "Findings raised against this device, e.g. a duplicate NetBIOS name or an overlapping subnet route.",
+      "type": "array",
+      "items": {
+        "$ref": "diagnostic-result.schema.json#/$defs/DiagnosticFinding"
+      }
+    }
+  },
+  "$defs": {
+    "DeviceClassification": {
+      "description": "What Toolbox-NetDx believes the device is.",
+      "type": "string",
+      "enum": [
+        "Unknown",
+        "Server",
+        "Workstation",
+        "Printer",
+        "Nas",
+        "Hypervisor",
+        "LoadBalancer",
+        "Router",
+        "Firewall",
+        "IotDevice",
+        "ContainerHost"
+      ]
+    },
+    "ObservationKind": {
+      "description": "The kind of source an observation came from.",
+      "type": "string",
+      "enum": [
+        "TailscalePeer",
+        "AdComputer",
+        "AdServiceRecord",
+        "DnsPtr",
+        "ArpNeighbor",
+        "DhcpLease",
+        "PortScan",
+        "LocalHost"
+      ]
+    },
+    "Observation": {
+      "description": "A single sighting of a device by one source.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "source",
+        "confidence",
+        "attributes"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ObservationKind"
+        },
+        "source": {
+          "description": "The source that produced this observation, e.g. \"tailscale\", \"ad\", \"dns\", \"arp\", \"dhcp\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "description": "Confidence that this observation describes the device it was correlated onto, from 0 to 1.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "attributes": {
+          "description": "Source-specific attributes. The shape depends on `kind` and is not constrained here.",
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "DeviceAddress": {
+      "description": "One address by which the device can be reached.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "family",
+        "isTailnet"
+      ],
+      "properties": {
+        "address": {
+          "description": "The IP address, in presentation form.",
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "description": "Address family.",
+          "type": "string",
+          "enum": [
+            "ipv4",
+            "ipv6"
+          ]
+        },
+        "mac": {
+          "description": "Hardware address, when known. May be null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "Which network the address belongs to. May be null when unknown.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "lan",
+            "tailscale",
+            "public",
+            null
+          ]
+        },
+        "isTailnet": {
+          "description": "True when the address is served by Tailscale.",
+          "type": "boolean"
+        }
+      }
+    },
+    "IdentityClaim": {
+      "description": "A claim about ownership or placement of the device, attributed to the source that made it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "value",
+        "source",
+        "confidence"
+      ],
+      "properties": {
+        "type": {
+          "description": "The kind of claim, e.g. \"owner\", \"ou\", \"domain\", \"tag\", \"vendor\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "description": "The claimed value.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "The source that made the claim, e.g. \"ad\", \"tailscale\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "description": "Confidence in the claim, from 0 to 1.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "Device": {
+      "$ref": "#"
+    }
+  }
+}

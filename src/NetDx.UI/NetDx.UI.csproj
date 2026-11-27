@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>NetDx.UI</RootNamespace>
+    <AssemblyName>Toolbox-NetDx.Workbench</AssemblyName>
+    <Description>Toolbox-NetDx desktop workbench: command forms, two-step network discovery and report export.</Description>
+    <!-- WPF text layout requires real cultures; invariant globalization crashes the font cache. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      The workbench drives the CLI out of process, so it must not link it.
+      Private="false" keeps the CLI build output out of the workbench output
+      directory: a copied apphost without its dependency DLLs is not runnable.
+    -->
+    <ProjectReference Include="..\NetDx.Cli\NetDx.Cli.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+</Project>

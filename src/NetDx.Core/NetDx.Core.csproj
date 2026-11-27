@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>NetDx.Core</RootNamespace>
+    <AssemblyName>NetDx.Core</AssemblyName>
+    <Description>Toolbox-NetDx diagnostic engine. BCL only - no third-party runtime dependencies.</Description>
+  </PropertyGroup>
+
+</Project>

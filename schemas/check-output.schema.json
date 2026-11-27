@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Toolbox-NetDx Check Output",
+  "description": "The structured form of the `tbndx check` result, which follows the Nagios/Icinga plugin convention so that it can be dropped into an existing monitoring deployment. This is NOT the JSON envelope: the plugin stdout format is plain text (a summary line, optional detail lines, then perfdata) and the exit code carries severity. This schema describes the same content in structured form, as it appears in the envelope's `result` for `tbndx check --json`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "detailLines",
+    "perfdata",
+    "exitCode"
+  ],
+  "properties": {
+    "summary": {
+      "description": "The first line of stdout, e.g. \"HTTP OK - 142ms\". Must not contain a newline.",
+      "type": "string",
+      "minLength": 1
+    },
+    "detailLines": {
+      "description": "Optional multi-line detail printed after the summary. Empty when there is nothing more to say.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "perfdata": {
+      "description": "Performance data in the Nagios long format: label=value[UOM];warn;crit;min;max. Every trailing field is optional in that format, so the individual strings are not pattern-matched. Empty when the check produces no measurements.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "exitCode": {
+      "description": "The process exit code, which carries the severity for the monitoring system: 0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN.",
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "$defs": {
+    "CheckOutput": {
+      "$ref": "#"
+    }
+  }
+}

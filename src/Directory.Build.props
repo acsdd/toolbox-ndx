@@ -1,0 +1,43 @@
+<Project>
+
+  <!--
+    Shared build settings for every project in the Toolbox-NetDx solution.
+
+    The product name lives here and nowhere else. Renaming the product means
+    changing <Product> and <ToolCommandName> in this file; nothing else
+    hardcodes the name.
+  -->
+  <PropertyGroup>
+    <Product>Toolbox-NetDx</Product>
+    <ToolCommandName>tbndx</ToolCommandName>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!--
+    x64 only for wave 1. Arm64 is deliberately out of scope.
+
+    PlatformTarget (not Platforms) is what pins the produced binary to x64. Declaring
+    <Platforms>x64</Platforms> instead would change $(Platform) to x64, which moves
+    the output to bin\x64\... and breaks the default `dotnet run` output path.
+  -->
+  <PropertyGroup>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>1.0.2</Version>
+    <Company>toolbox-project contributors</Company>
+    <Copyright>Copyright (c) 2026 toolbox-project contributors</Copyright>
+  </PropertyGroup>
+
+</Project>

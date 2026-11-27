@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Toolbox-NetDx JSON Envelope",
+  "description": "Top-level wrapper emitted by every `tbndx <command> --json` invocation. The envelope carries run-level metadata (tool identity, timestamp, verdict, duration), the command findings, the capability flags that were actually available for the run, and the redaction record. The command-specific payload lives in `result`, whose shape depends on `command`; the canonical per-command shapes are defined by the other schema files in this directory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tool",
+    "command",
+    "timestampUtc",
+    "verdict",
+    "durationMs",
+    "result",
+    "findings",
+    "capabilities",
+    "redaction"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of the JSON contract this document conforms to. MAJOR.MINOR; see schemas/README.md for the compatibility policy.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "tool": {
+      "$ref": "#/$defs/Tool"
+    },
+    "command": {
+      "description": "The CLI command that produced this document, e.g. \"diagnose\", \"inventory\", \"sockets\".",
+      "type": "string",
+      "minLength": 1
+    },
+    "timestampUtc": {
+      "description": "UTC timestamp at which the run started.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "verdict": {
+      "description": "Overall verdict of the run. Mirrors the verdict of the command's primary result.",
+      "$ref": "diagnostic-result.schema.json#/$defs/Verdict"
+    },
+    "durationMs": {
+      "description": "Wall-clock duration of the run in whole milliseconds.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "result": {
+      "description": "Command-specific payload. The shape is determined by `command`; unconstrained here so that new commands do not require an envelope change. Use diagnostic-result.schema.json for a DiagnosticResult payload and inventory.schema.json for an inventory payload.",
+      "type": "object",
+      "additionalProperties": true
+    },
+    "findings": {
+      "description": "Run-level findings. Findings attached to a specific result appear in that result's own `findings` array; this array carries findings that are not tied to one result object.",
+      "type": "array",
+      "items": {
+        "$ref": "diagnostic-result.schema.json#/$defs/DiagnosticFinding"
+      }
+    },
+    "capabilities": {
+      "description": "Which optional capabilities were actually available for this run. States are free-form strings so that new capability states can be introduced without a contract change; the well-known values are \"available\", \"unavailable\" and \"installed\".",
+      "$ref": "#/$defs/Capabilities"
+    },
+    "redaction": {
+      "description": "Record of the redaction applied to this document.",
+      "$ref": "#/$defs/Redaction"
+    }
+  },
+  "$defs": {
+    "Envelope": {
+      "$ref": "#"
+    },
+    "Tool": {
+      "description": "Identity of the producing tool.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Capabilities": {
+      "description": "Capability flags for a single run. The three named capabilities are always present; additional capability names are permitted so that new capabilities can be surfaced rather than silently lost.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "required": [
+        "capture",
+        "broker",
+        "etw"
+      ],
+      "properties": {
+        "capture": {
+          "description": "Packet capture availability for this run.",
+          "type": "string",
+          "minLength": 1
+        },
+        "broker": {
+          "description": "Privileged broker service availability for this run.",
+          "type": "string",
+          "minLength": 1
+        },
+        "etw": {
+          "description": "ETW tracing availability for this run.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Redaction": {
+      "description": "What redaction was applied to the document before it left the tool.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applied",
+        "rules"
+      ],
+      "properties": {
+        "applied": {
+          "type": "boolean"
+        },
+        "rules": {
+          "description": "Identifiers of the redaction rules that matched, e.g. \"header.authorization\", \"url.query.token\".",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
