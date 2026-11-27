@@ -114,6 +114,12 @@ public static class ToolCatalog
                 new ToolParameter("scope", "Scope", "Exact host or CIDR that contains the target.", FieldKind.Text, true),
                 new ToolParameter("ports", "Ports", "Comma separated port list (max 256).", FieldKind.Text, true)
             ]),
+        new("Report compare", "compare",
+            "Compare two saved tbndx JSON envelopes and show which facts changed.", false,
+            [
+                new ToolParameter("baseline", "Baseline report", "Path to the earlier envelope (--json output).", FieldKind.File, true, true),
+                new ToolParameter("current", "Current report", "Path to the later envelope.", FieldKind.File, true, true)
+            ]),
         new("Nagios/Icinga check", "check",
             "Single-target plugin output with status, exit code and performance data.", false,
             [
