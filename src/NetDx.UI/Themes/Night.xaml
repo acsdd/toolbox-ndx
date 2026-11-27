@@ -1,22 +1,23 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <SolidColorBrush x:Key="canvas" Color="#101823" />
-  <SolidColorBrush x:Key="text" Color="#F2F6FA" />
-  <SolidColorBrush x:Key="muted" Color="#B0C3D0" />
+  <!-- Family neutrals (brand-assets/family-ui) with the NetworkDX teal identity. -->
+  <SolidColorBrush x:Key="canvas" Color="#101219" />
+  <SolidColorBrush x:Key="text" Color="#F2F3FA" />
+  <SolidColorBrush x:Key="muted" Color="#B0B6CA" />
   <SolidColorBrush x:Key="accent" Color="#70E5D2" />
   <SolidColorBrush x:Key="actionText" Color="#072B2B" />
-  <SolidColorBrush x:Key="edge" Color="#476072" />
-  <SolidColorBrush x:Key="well" Color="#111C29" />
+  <SolidColorBrush x:Key="edge" Color="#3D4356" />
+  <SolidColorBrush x:Key="well" Color="#0C0E14" />
   <SolidColorBrush x:Key="warning" Color="#FFD29B" />
   <LinearGradientBrush x:Key="hero" StartPoint="0,0" EndPoint="1,0.85">
-    <GradientStop Color="#536577" Offset="0" />
-    <GradientStop Color="#2D4151" Offset="0.32" />
-    <GradientStop Color="#243E48" Offset="0.75" />
-    <GradientStop Color="#172531" Offset="1" />
+    <GradientStop Color="#3A4152" Offset="0" />
+    <GradientStop Color="#262B39" Offset="0.32" />
+    <GradientStop Color="#1E2230" Offset="0.75" />
+    <GradientStop Color="#151820" Offset="1" />
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="panel" StartPoint="0,0" EndPoint="0.15,1">
-    <GradientStop Color="#3A485B" Offset="0" />
-    <GradientStop Color="#273444" Offset="0.26" />
-    <GradientStop Color="#1A2531" Offset="1" />
+    <GradientStop Color="#262B39" Offset="0" />
+    <GradientStop Color="#1D2130" Offset="0.26" />
+    <GradientStop Color="#191C26" Offset="1" />
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="button" StartPoint="0,0" EndPoint="0.15,1">
     <GradientStop Color="#B3F7E9" Offset="0" />
