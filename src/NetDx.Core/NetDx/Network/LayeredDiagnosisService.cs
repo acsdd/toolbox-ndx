@@ -176,8 +176,8 @@ public sealed class LayeredDiagnosisService
             }
         }
 
-        var expectedLayers = https ? new[] { "interface", "route", "dns", "port", "tls", "http" } : new[] { "interface", "route", "dns", "port", "tls", "http" };
-        foreach (var layer in expectedLayers.Skip(timeline.Count))
+        var expectedLayers = new[] { "interface", "route", "dns", "port", "tls", "http" };
+        foreach (var layer in expectedLayers.Where(name => !timeline.Any(entry => entry.Layer == name)))
             timeline.Add(new LayerTimelineEntry { Layer = layer, Verdict = Verdict.Skipped, Duration = TimeSpan.Zero, Detail = $"Skipped after failure at {firstFailure ?? "a prerequisite"}." });
 
         var duration = DateTimeOffset.UtcNow - started;

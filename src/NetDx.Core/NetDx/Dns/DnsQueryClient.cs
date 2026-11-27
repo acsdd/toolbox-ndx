@@ -4,7 +4,6 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
-using System.Text.Json;
 using NetDx.Core.Model;
 
 namespace NetDx.Core.Dns;
@@ -145,24 +144,35 @@ public sealed class DnsQueryClient
 $ErrorActionPreference = 'Stop'
 $name = $env:TBNDX_DNS_NAME
 $type = $env:TBNDX_DNS_TYPE
-$rows = @(Resolve-DnsName -Name $name -Type $type -DnsOnly -NoHostsFile | ForEach-Object {
-    $record = $_
-    $value = switch ($record.Type.ToString()) {
-        'A' { $record.IPAddress }
-        'AAAA' { $record.IPAddress }
-        'CNAME' { $record.NameHost }
-        'NS' { $record.NameHost }
-        'PTR' { $record.NameHost }
-        'MX' { '{0} {1}' -f $record.Preference, $record.NameExchange }
-        'SRV' { '{0} {1} {2} {3}' -f $record.Priority, $record.Weight, $record.Port, $record.NameTarget }
-        'TXT' { @($record.Strings) -join '' }
-        'SOA' { '{0} {1} {2} {3} {4} {5} {6}' -f $record.PrimaryServer, $record.ResponsiblePerson, $record.SerialNumber, $record.RefreshInterval, $record.RetryDelay, $record.ExpireLimit, $record.MinimumTimeToLive }
-        'CAA' { '{0} {1} {2}' -f $record.Flags, $record.Tag, $record.Value }
-        default { $record.RecordData }
-    }
-    [pscustomobject]@{ name = $record.Name; type = $record.Type; ttl = [uint32]$record.TTL; value = [string]$value; section = [string]$record.Section }
-})
-ConvertTo-Json -InputObject $rows -Depth 4 -Compress
+$out = @{ status = 'ok'; records = @(); errorId = $null; message = $null; rcode = $null }
+try {
+    $rows = @(Resolve-DnsName -Name $name -Type $type -DnsOnly -NoHostsFile | ForEach-Object {
+        $record = $_
+        $value = switch ($record.Type.ToString()) {
+            'A' { $record.IPAddress }
+            'AAAA' { $record.IPAddress }
+            'CNAME' { $record.NameHost }
+            'NS' { $record.NameHost }
+            'PTR' { $record.NameHost }
+            'MX' { '{0} {1}' -f $record.Preference, $record.NameExchange }
+            'SRV' { '{0} {1} {2} {3}' -f $record.Priority, $record.Weight, $record.Port, $record.NameTarget }
+            'TXT' { @($record.Strings) -join '' }
+            'SOA' { '{0} {1} {2} {3} {4} {5} {6}' -f $record.PrimaryServer, $record.ResponsiblePerson, $record.SerialNumber, $record.RefreshInterval, $record.RetryDelay, $record.ExpireLimit, $record.MinimumTimeToLive }
+            'CAA' { '{0} {1} {2}' -f $record.Flags, $record.Tag, $record.Value }
+            default { $record.RecordData }
+        }
+        [pscustomobject]@{ name = $record.Name; type = [string]$record.Type; ttl = [uint32]$record.TTL; value = [string]$value; section = [string]$record.Section }
+    })
+    $out.records = $rows
+} catch {
+    $out.status = 'error'
+    $out.errorId = [string]$_.FullyQualifiedErrorId
+    $out.message = [string]$_.Exception.Message
+    $rc = $null
+    if ($_.Exception -and $_.Exception.PSObject.Properties['ResponseCode'] -and $_.Exception.ResponseCode) { $rc = [string]$_.Exception.ResponseCode }
+    $out.rcode = $rc
+}
+ConvertTo-Json -InputObject $out -Depth 4 -Compress
 ";
         var start = Stopwatch.GetTimestamp();
         var startInfo = new ProcessStartInfo(powershell)
@@ -196,37 +206,40 @@ ConvertTo-Json -InputObject $rows -Depth 4 -Compress
                     ? $"Windows DNS Client returned exit code {process.ExitCode}."
                     : stderr.Trim());
 
-            using var document = JsonDocument.Parse(stdout);
-            var records = new List<DnsAnswerView>();
-            var root = document.RootElement;
-            var items = root.ValueKind == JsonValueKind.Array ? root.EnumerateArray().ToArray() : [root];
-            foreach (var item in items)
+            var payload = WindowsResolverPayloadParser.Parse(stdout);
+            var elapsed = Stopwatch.GetElapsedTime(start);
+
+            if (payload.IsError)
             {
-                var itemName = item.TryGetProperty("name", out var nameValue) ? JsonText(nameValue) ?? name : name;
-                var rawType = item.TryGetProperty("type", out var typeValue) ? JsonText(typeValue) ?? type.ToString() : type.ToString();
-                var itemType = ushort.TryParse(rawType, NumberStyles.None, CultureInfo.InvariantCulture, out var rawTypeCode)
-                    ? ((DnsRecordType)rawTypeCode).ToString()
-                    : rawType;
-                var ttl = item.TryGetProperty("ttl", out var ttlValue) && ttlValue.TryGetUInt32(out var ttlResult) ? ttlResult : 0;
-                var value = item.TryGetProperty("value", out var dataValue) ? JsonText(dataValue) ?? string.Empty : string.Empty;
-                var typeCode = Enum.TryParse<DnsRecordType>(itemType, true, out var parsedType) ? (ushort)parsedType : (ushort)0;
-                var rawSection = item.TryGetProperty("section", out var sectionValue) ? JsonText(sectionValue) : null;
-                var section = rawSection switch { "2" => "Authority", "3" => "Additional", _ => rawSection };
-                records.Add(new DnsAnswerView
+                switch (payload.FailureKind)
                 {
-                    Name = itemName,
-                    Type = itemType,
-                    TypeCode = typeCode,
-                    Ttl = ttl,
-                    Section = section,
-                    Decoded = new Dictionary<string, object?> { ["value"] = value },
-                    RawDataBase64 = null
-                });
+                    case DnsFailureKind.NameError:
+                        return new DnsQueryReport
+                        {
+                            Kind = "dns", Target = name, Verdict = Verdict.Failed,
+                            TimestampUtc = DateTimeOffset.UtcNow - elapsed, Duration = elapsed,
+                            Summary = $"DNS {type} {name}: NameError (the name does not exist), {elapsed.TotalMilliseconds:0.##} ms (Windows resolver)",
+                            Findings = [new DiagnosticFinding
+                            {
+                                Code = "DNS_NAMEERROR", Severity = Severity.Error,
+                                Message = $"The Windows DNS Client reports that {name} does not exist.",
+                                Remedy = "Check the spelling of the name, the DNS suffix search order, or NRPT/split-DNS rules.",
+                                Evidence = new Dictionary<string, object?> { ["resolver"] = "windows-system", ["rcode"] = "NameError" }
+                            }],
+                            Data = new Dictionary<string, object?>(),
+                            Resolver = "Windows DNS Client (NRPT-aware)", ResponseCode = "NameError",
+                            QueryType = type.ToString(), CnameChain = [], AnswerRecords = [], AuthorityRecords = []
+                        };
+                    case DnsFailureKind.Timeout:
+                        throw new TimeoutException($"Windows DNS Client did not resolve {name} within {timeout.TotalMilliseconds:0} ms.");
+                    default:
+                        throw new InvalidOperationException(payload.Message ?? payload.ErrorId
+                            ?? "The Windows DNS Client could not complete the query.");
+                }
             }
 
-            var elapsed = Stopwatch.GetElapsedTime(start);
-            var authorities = records.Where(record => record.Section?.Equals("Authority", StringComparison.OrdinalIgnoreCase) == true).ToArray();
-            var answers = records.Where(record => record.Section?.Equals("Authority", StringComparison.OrdinalIgnoreCase) != true).ToArray();
+            var authorities = payload.Records.Where(record => record.Section?.Equals("Authority", StringComparison.OrdinalIgnoreCase) == true).ToArray();
+            var answers = payload.Records.Where(record => record.Section?.Equals("Authority", StringComparison.OrdinalIgnoreCase) != true).ToArray();
             var chain = BuildTextCnameChain(name, answers);
             return new DnsQueryReport
             {
@@ -235,7 +248,7 @@ ConvertTo-Json -InputObject $rows -Depth 4 -Compress
                 Verdict = Verdict.Ok,
                 TimestampUtc = DateTimeOffset.UtcNow - elapsed,
                 Duration = elapsed,
-                Summary = $"DNS {type} {name}: {records.Count} record(s), {elapsed.TotalMilliseconds:0.##} ms (Windows resolver)",
+                Summary = $"DNS {type} {name}: {answers.Length} answer(s), {elapsed.TotalMilliseconds:0.##} ms (Windows resolver)",
                 Findings = [],
                 Data = new Dictionary<string, object?>(),
                 Resolver = "Windows DNS Client (NRPT-aware)",
@@ -269,13 +282,6 @@ ConvertTo-Json -InputObject $rows -Depth 4 -Compress
         }
         return chain;
     }
-
-    private static string? JsonText(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.String => value.GetString(),
-        JsonValueKind.Null or JsonValueKind.Undefined => null,
-        _ => value.ToString()
-    };
 
     public static IReadOnlyList<IPAddress> GetSystemResolvers()
     {

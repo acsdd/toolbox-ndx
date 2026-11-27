@@ -4,7 +4,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using NetDx.Core.Capabilities;
+using NetDx.Core.Compare;
 using NetDx.Core.Dns;
+using NetDx.Core.Format;
 using NetDx.Core.Model;
 using NetDx.Core.Network;
 using NetDx.Core.Probe;
@@ -47,6 +49,7 @@ internal static partial class Program
                 "inventory" => await RunInventoryAsync(options).ConfigureAwait(false),
                 "probe" => await RunProbeAsync(options).ConfigureAwait(false),
                 "check" => await RunCheckAsync(options).ConfigureAwait(false),
+                "compare" => RunCompare(options),
                 "help" => PrintUsage(),
                 null => PrintUsage(),
                 _ => PrintUsage(options.Command)
@@ -62,6 +65,27 @@ internal static partial class Program
             Console.Error.WriteLine($"{ToolIdentity.Name}: {ex.Message}");
             return ExitCodes.InternalError;
         }
+    }
+
+    private static int RunCompare(CliArguments options)
+    {
+        if (options.Positionals.Count != 2)
+            throw new ArgumentException("Usage: tbndx compare <baseline-envelope.json> <current-envelope.json> [--json]");
+        var report = new ReportCompareService().Compare(options.Positionals[0], options.Positionals[1]);
+        if (options.Json)
+            WriteJson(CreateEnvelope("compare", report, report.Verdict, report.Findings, report.TimestampUtc, report.Duration));
+        else
+        {
+            foreach (var line in ComparePresentation.HeaderLines(report)) Console.Out.WriteLine(line);
+            Console.Out.WriteLine();
+            foreach (var line in ComparePresentation.DifferenceLines(report)) Console.Out.WriteLine(line);
+        }
+        return report.Verdict switch
+        {
+            Verdict.Ok => ExitCodes.Ok,
+            Verdict.Warning or Verdict.Failed => ExitCodes.DiagnosticFailure,
+            _ => ExitCodes.Inconclusive
+        };
     }
 
     private static int RunDoctor(CliArguments options)
@@ -80,8 +104,8 @@ internal static partial class Program
             Console.Out.WriteLine($"OS: {report.Environment.Os} ({report.Environment.OsArchitecture})");
             Console.Out.WriteLine($"Runtime: {report.Environment.Framework}");
             Console.Out.WriteLine("Components:");
-            foreach (var component in report.Drivers)
-                Console.Out.WriteLine($"  {component.Key}: {component.Value}");
+            foreach (var line in EnvironmentPresentation.ComponentLines(report.Drivers))
+                Console.Out.WriteLine($"  {line}");
         }
         return ExitCodes.Ok;
     }
@@ -309,7 +333,11 @@ internal static partial class Program
         foreach (var adapter in adapters)
         {
             Console.Out.WriteLine($"\n{redactor.RedactText(adapter.Name)} [{adapter.Status}] — {redactor.RedactText(adapter.Description)}");
-            Console.Out.WriteLine($"  MAC: {adapter.MacAddress}; speed: {adapter.SpeedBitsPerSecond / 1_000_000d:0.##} Mb/s; MTU v4/v6: {adapter.MtuV4?.ToString() ?? "?"}/{adapter.MtuV6?.ToString() ?? "?"}");
+            Console.Out.WriteLine($"  {redactor.RedactText(EnvironmentPresentation.AdapterNote(adapter))}");
+            var speed = adapter.SpeedBitsPerSecond > 0
+                ? $"{adapter.SpeedBitsPerSecond / 1_000_000d:0.##} Mb/s"
+                : "speed not reported";
+            Console.Out.WriteLine($"  MAC: {adapter.MacAddress}; speed: {speed}; MTU v4/v6: {adapter.MtuV4?.ToString() ?? "?"}/{adapter.MtuV6?.ToString() ?? "?"}");
             foreach (var address in adapter.Addresses)
                 Console.Out.WriteLine($"  {address.AddressFamily}: {address.Address}/{address.PrefixLength}");
             if (adapter.Gateways.Count > 0) Console.Out.WriteLine($"  Gateway: {string.Join(", ", adapter.Gateways)}");
@@ -320,7 +348,7 @@ internal static partial class Program
     private static void WriteRouteText(EffectiveRouteInfo route)
     {
         var redactor = new Redactor();
-        Console.Out.WriteLine($"Route to {redactor.RedactText(route.Destination)}");
+        Console.Out.WriteLine(redactor.RedactText(EnvironmentPresentation.RouteChoiceLine(route)));
         Console.Out.WriteLine($"  Source: {route.SourceAddress ?? "unknown"}");
         Console.Out.WriteLine($"  Interface: {redactor.RedactText(route.InterfaceAlias ?? "unknown")} (index {route.InterfaceIndex?.ToString() ?? "?"})");
         Console.Out.WriteLine($"  Prefix: {route.DestinationPrefix ?? "unknown"}; next hop: {route.NextHop ?? "on-link"}; metric: {route.RouteMetric?.ToString() ?? "?"}");
@@ -406,11 +434,17 @@ internal static partial class Program
         var redactor = new Redactor();
         Console.Out.WriteLine(result.Summary);
         Console.Out.WriteLine($"URL: {redactor.RedactUrl(result.Url)} ({result.Method})");
-        Console.Out.WriteLine($"Timing: DNS {result.DnsMs:0.##} ms | TCP connect {result.ConnectMs:0.##} ms | TLS {result.TlsMs:0.##} ms | server wait {result.ServerWaitMs:0.##} ms | total {result.TotalMs:0.##} ms");
+        Console.Out.WriteLine("Timing phases:");
+        foreach (var line in TimingPresentation.HttpPhases(result)) Console.Out.WriteLine("  " + line);
         if (result.StatusCode is not null) Console.Out.WriteLine($"HTTP: {result.StatusCode} {result.ReasonPhrase}; version {result.HttpVersion}; system proxy used: {result.SystemProxyUsed}");
         if (result.ResolvedAddress is not null) Console.Out.WriteLine($"Connected address: {result.ResolvedAddress}");
         if (result.CertificateSubject is not null)
-            Console.Out.WriteLine($"Certificate: {redactor.RedactText(result.CertificateSubject)}; issuer {redactor.RedactText(result.CertificateIssuer ?? "unknown")}; valid until {result.CertificateNotAfterUtc:O}; chain valid: {result.CertificateValid}");
+        {
+            var validity = result.CertificateNotAfterUtc is null
+                ? "validity unknown"
+                : $"valid until {TimingPresentation.UtcWithLocal(result.CertificateNotAfterUtc.Value)}";
+            Console.Out.WriteLine($"Certificate: {redactor.RedactText(result.CertificateSubject)}; issuer {redactor.RedactText(result.CertificateIssuer ?? "unknown")}; {validity}; chain valid: {result.CertificateValid}");
+        }
         if (result.RedirectLocation is not null) Console.Out.WriteLine($"Redirect: {redactor.RedactUrl(result.RedirectLocation)}");
         foreach (var finding in result.Findings) Console.Out.WriteLine($"{finding.Severity}: {redactor.RedactText(finding.Message)}");
     }
@@ -425,7 +459,9 @@ internal static partial class Program
         if (result.CertificateIssuer is not null)
             Console.Out.WriteLine($"Certificate issuer: {redactor.RedactText(result.CertificateIssuer)}");
         if (result.CertificateNotAfterUtc is not null)
-            Console.Out.WriteLine($"Valid: {result.CertificateNotBeforeUtc:O} to {result.CertificateNotAfterUtc:O}");
+            Console.Out.WriteLine(result.CertificateNotBeforeUtc is null
+                ? $"Valid until: {TimingPresentation.UtcWithLocal(result.CertificateNotAfterUtc.Value)}"
+                : $"Valid: {TimingPresentation.UtcWithLocal(result.CertificateNotBeforeUtc.Value)} to {TimingPresentation.UtcWithLocal(result.CertificateNotAfterUtc.Value)}");
         Console.Out.WriteLine($"Chain valid: {result.ChainValid}; policy errors: {result.PolicyErrors ?? "none"}; revocation checked: {result.RevocationChecked}");
         foreach (var san in result.SubjectAlternativeNames) Console.Out.WriteLine($"SAN: {redactor.RedactText(san)}");
         foreach (var error in result.ChainErrors) Console.Out.WriteLine($"Chain: {redactor.RedactText(error)}");
@@ -864,15 +900,15 @@ internal static partial class Program
         builder.AppendLine();
         builder.AppendLine($"Resolved address: {EscapeMarkdown(report.Diagnosis.ResolvedAddress ?? "unknown", redactor)}; system proxy used: {report.Diagnosis.SystemProxyUsed}.");
         builder.AppendLine();
+        foreach (var lead in DiagnosisPresentation.LeadLines(report.Diagnosis))
+        {
+            builder.AppendLine(EscapeMarkdown(lead, redactor));
+        }
+        if (report.Diagnosis.FirstFailingLayer is not null) builder.AppendLine();
         builder.AppendLine("| Layer | Verdict | Duration (ms) | Detail |");
         builder.AppendLine("|---|---:|---:|---|");
         foreach (var entry in report.Diagnosis.Timeline)
             builder.AppendLine($"| {EscapeMarkdown(entry.Layer, redactor)} | {entry.Verdict} | {entry.Duration.TotalMilliseconds:0.##} | {EscapeMarkdown(entry.Detail ?? string.Empty, redactor)} |");
-        if (report.Diagnosis.FirstFailingLayer is not null)
-        {
-            builder.AppendLine();
-            builder.AppendLine($"**First failing layer:** {EscapeMarkdown(report.Diagnosis.FirstFailingLayer, redactor)}");
-        }
         builder.AppendLine();
         builder.AppendLine("## Findings");
         builder.AppendLine();
@@ -919,12 +955,12 @@ internal static partial class Program
         var redactor = new Redactor();
         Console.Out.WriteLine(report.Summary);
         Console.Out.WriteLine($"Target: {redactor.RedactUrl(report.Url)}; resolved: {report.ResolvedAddress ?? "unknown"}; system proxy: {report.SystemProxyUsed}");
-        foreach (var entry in report.Timeline)
-            Console.Out.WriteLine($"{entry.Verdict.ToString().ToUpperInvariant(),-13} {entry.Layer,-10} {entry.Duration.TotalMilliseconds,8:0.##} ms  {redactor.RedactText(entry.Detail ?? string.Empty)}");
+        foreach (var line in DiagnosisPresentation.LeadLines(report))
+            Console.Out.WriteLine(redactor.RedactText(line));
+        foreach (var line in DiagnosisPresentation.TimelineLines(report))
+            Console.Out.WriteLine(redactor.RedactText(line));
         foreach (var finding in report.Findings)
             Console.Out.WriteLine($"{finding.Severity}: {redactor.RedactText(finding.Message)}");
-        if (report.FirstFailingLayer is not null)
-            Console.Out.WriteLine($"First failing layer: {report.FirstFailingLayer}");
     }
 
     private static async Task<int> RunInventoryAsync(CliArguments options)
@@ -1253,6 +1289,7 @@ internal static partial class Program
         Console.Error.WriteLine($"  {name} inventory [--source all|tailscale|ad|arp|dhcp] [--dhcp-server <hostname-or-ip>] [--domain <dns-domain>] [--dc <dc-host-or-ip>] [--credential-target <target>] [--csv <path>] [--json]");
         Console.Error.WriteLine($"  {name} probe --target <host-or-ip> --scope <exact-host-or-cidr> --ports <p1,p2,...> --ack-authorized [--json]");
         Console.Error.WriteLine($"  {name} check --type tcp|http|dns|tls --target <host-or-url> [--port <n>] [--warning-ms <n>] [--critical-ms <n>]");
+        Console.Error.WriteLine($"  {name} compare <baseline-envelope.json> <current-envelope.json> [--json]");
         Console.Error.WriteLine($"  {name} --help");
         Console.Error.WriteLine($"  {name} --version");
         Console.Error.WriteLine();

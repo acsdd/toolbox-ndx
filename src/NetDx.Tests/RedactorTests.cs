@@ -23,4 +23,15 @@ public sealed class RedactorTests
         Assert.Contains("keep=yes", url, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("ordinary text", root.GetProperty("note").GetString());
     }
+
+    [Fact]
+    public void Json_redaction_preserves_prose_that_merely_looks_like_a_uri()
+    {
+        const string routeDetail = "Ethernet: source 192.168.100.66, next hop 192.168.100.1, prefix 0.0.0.0/0.";
+        const string input = """{"detail":"Ethernet: source 192.168.100.66, next hop 192.168.100.1, prefix 0.0.0.0/0."}""";
+        var output = new Redactor().RedactJson(input);
+        using var document = JsonDocument.Parse(output);
+
+        Assert.Equal(routeDetail, document.RootElement.GetProperty("detail").GetString());
+    }
 }

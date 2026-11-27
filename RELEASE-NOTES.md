@@ -1,3 +1,49 @@
+# Toolbox-NetDx 1.1.0 — comparison and outcome-accuracy release
+
+**State:** Candidate only; not externally published. Unsigned. CLI command/executable: `tbndx`. Desktop workbench: `Toolbox-NetDx.Workbench.exe`.
+
+## Included
+
+### Report comparison (`tbndx compare`, new)
+
+- `tbndx compare <baseline-envelope.json> <current-envelope.json>` opens two saved tbndx JSON envelopes of the same command and reports the facts that changed, with both run timestamps and tool versions in the header. The workbench gains a matching "Report compare" entry with two file fields.
+- Comparisons are fact-based, not raw-text diffs: reordered JSON keys produce no differences, a changed resolver is reported once as `resolved address`, and per-layer verdicts/durations, DNS answers, HTTP phases and certificate dates are compared as separate facts.
+- Incompatible inputs get a readable explanation instead of a diff: different `schemaVersion`s, different commands, non-tbndx files, unreadable or malformed JSON. Exit codes follow the envelope verdict: 0 when nothing changed, 1 when facts differ or the inputs cannot be compared.
+
+### DNS outcome accuracy
+
+- `tbndx dns` now distinguishes three outcomes on the Windows resolver path: a name that does not exist is a Failed result with finding `DNS_NAMEERROR` (exit 1), a resolver timeout is Inconclusive with `DNS_TIMEOUT` (exit 3), and an empty but valid answer stays Ok. The direct `--server` path distinguishes the same outcomes through wire parsing.
+- Windows-resolver records now carry the same decoded keys (`address`, `name`) as direct-UDP records, so layered diagnosis resolves through the default resolver instead of reporting no address.
+
+### Diagnosis timeline accuracy and presentation
+
+- `tbndx diagnose` and the report diagnosis lead with `First failing layer: <layer>` and a one-line detail before the timeline, in text and Markdown output.
+- The timeline always lists all six layers; layers not reached carry `SKIPPED` rows with the reason (previously the fill could duplicate the DNS row and misalign the table).
+- Missing measurement phases explain themselves instead of printing invented zeros: HTTP text output shows each phase with `—` and a one-line reason (`not reached; the TLS handshake did not complete`, `not applicable; the URL is plain http without a TLS phase`, and similar); certificate validity is shown in UTC and local time.
+
+### Environment and route presentation
+
+- `tbndx doctor` explains what each unavailable component costs (`npcap: not-installed — capture features stay disabled; passive diagnostics and checks still work`).
+- `tbndx adapters` annotates each adapter: active candidate (gateway present), up without a gateway (link-local or static-only), or not operational, plus `IPv6-only addressing` and `speed not reported` where applicable.
+- `tbndx route get` leads with the route choice sentence (interface, metric, next hop, source address).
+
+## Fixed
+
+- JSON envelopes no longer mangle prose that merely looks like a URI. The redactor re-rendered any string whose leading `Word:` parsed as a URI scheme through `UriBuilder`, corrupting the route detail (`Ethernet: source ...` became `ethernet:%20source%20...`). Only real network URLs (http/https/ws/ftp and similar schemes) go through URL redaction now.
+- Diagnose/report runs against the default (Windows) resolver previously always failed at the DNS layer because the resolver payload lacked the `address`/`name` keys the diagnosis service reads.
+- The skipped-layer fill no longer duplicates the DNS row or drops the route row after an early failure.
+
+### Tests
+
+- 110 tests (was 58): DNS outcome fixtures for both resolver paths, presentation fixtures for every new formatter, compare fixtures covering reordered keys, resolver-once visibility, schema/command/tool/readability failures, and a redaction regression for prose that looks like a URI.
+
+## Verification performed
+
+- `dotnet build src/NetDx.sln -c Release`: 0 warnings, 0 errors; `dotnet test`: 110 passed, 0 failed; all six JSON schemas validated during packaging.
+- Live probes on Windows 10 22H2: three DNS outcomes verified end to end; `diagnose` completed through HTTP against the default resolver (interface → dns → route → port → tls-skipped → http, exit 0) and the DNS-failure path leads with `First failing layer: dns` followed by four SKIPPED rows (exit 1).
+- `tbndx compare` probes: identical envelope → no changes (exit 0); two live report envelopes → resolver change visible once plus per-layer duration facts (exit 1); report vs http envelope → readable kind-mismatch explanation; `--json` envelope well-formed.
+- Workbench `--self-test` passes with the new catalog entry; argument-vector fixtures verify the compare form produces the two-positional CLI vector.
+
 # Toolbox-NetDx 1.0.3 — workbench correctness release
 
 **State:** Candidate only; not externally published. Unsigned. CLI command/executable: `tbndx`. Desktop workbench: `Toolbox-NetDx.Workbench.exe`.

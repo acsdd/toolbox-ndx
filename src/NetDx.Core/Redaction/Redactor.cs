@@ -154,8 +154,17 @@ public sealed partial class Redactor
         }
     }
 
+    // "Word: rest" strings such as a route detail ("Ethernet: source ...") parse as absolute
+    // URIs with a custom scheme; re-rendering them through UriBuilder would lowercase the
+    // scheme and percent-escape spaces. Only real network URLs go through RedactUrl.
+    private static readonly HashSet<string> UrlSchemes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "http", "https", "ws", "wss", "ftp", "ftps", "ssh", "telnet", "smb"
+    };
+
     private string RedactString(string value)
-        => Uri.TryCreate(value, UriKind.Absolute, out _) ? RedactUrl(value) : RedactText(value);
+        => Uri.TryCreate(value, UriKind.Absolute, out var uri) && UrlSchemes.Contains(uri.Scheme)
+            ? RedactUrl(value) : RedactText(value);
 
     private static bool IsSensitiveQueryName(string name)
     {

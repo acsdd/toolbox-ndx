@@ -143,6 +143,17 @@ public sealed class WorkbenchArgumentsTests
     }
 
     [Fact]
+    public void Report_compare_uses_two_positional_files()
+    {
+        Assert.Equal(["compare", "C:\\Reports\\before.json", "C:\\Reports\\after.json"],
+            Build("Report compare", values =>
+            {
+                values["baseline"] = "C:\\Reports\\before.json";
+                values["current"] = "C:\\Reports\\after.json";
+            }));
+    }
+
+    [Fact]
     public void Json_flag_always_comes_last_after_the_acknowledgement()
     {
         var arguments = Build("Layered diagnosis",
