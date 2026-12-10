@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256" role="img" aria-label="NetworkDX">
-  <defs>
-    <linearGradient id="glass" x2=".75" y2="1"><stop stop-color="#47666d"/><stop offset=".28" stop-color="#263d4e"/><stop offset="1" stop-color="#0c1927"/></linearGradient>
-    <linearGradient id="rim" x2=".5" y2="1"><stop stop-color="#c5f9eb"/><stop offset=".45" stop-color="#568e91"/><stop offset="1" stop-color="#33465e"/></linearGradient>
-  </defs>
-  <rect x="3" y="3" width="122" height="122" rx="29" fill="url(#glass)" stroke="url(#rim)" stroke-width="3"/>
-  <rect x="8" y="8" width="112" height="112" rx="24" fill="none" stroke="#c4fff3" stroke-opacity=".12"/>
-  <path d="M22 66h21l12-28 15 51 13-32h22" fill="none" stroke="#74e7d4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="55" y="106" width="18" height="3" rx="1.5" fill="#74e7d4"/>
+  <rect x="4" y="4" width="120" height="120" rx="4" fill="#171410" stroke="#FF5C38" stroke-width="3"/>
+  <rect x="12" y="12" width="104" height="104" fill="none" stroke="#453D31" stroke-width="1.5"/>
+  <path d="M12 40h104M12 64h104M12 88h104M40 12v104M64 12v104M88 12v104" stroke="#2A251E" stroke-width="1"/>
+  <circle cx="64" cy="64" r="26" fill="none" stroke="#E3A72E" stroke-width="2.5"/>
+  <path d="M64 30v14M64 84v14M30 64h14M84 64h14" stroke="#E3A72E" stroke-width="2.5" stroke-linecap="square"/>
+  <path d="M20 68h24l9-20 12 36 9-16h34" fill="none" stroke="#FF5C38" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"/>
+  <rect x="58" y="58" width="12" height="12" fill="#FF5C38"/>
 </svg>

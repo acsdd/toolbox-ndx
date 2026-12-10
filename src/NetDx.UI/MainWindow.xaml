@@ -8,32 +8,34 @@
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="Themes/Night.xaml"/>
+        <ResourceDictionary Source="Themes/Ink.xaml"/>
         <ResourceDictionary Source="Themes/Workbench.xaml"/>
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Window.Resources>
-  <Grid Margin="20">
+  <Grid>
+    <Rectangle Fill="{DynamicResource gridPattern}" IsHitTestVisible="False" />
+    <Grid Margin="20">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <Border Style="{StaticResource Card}" CornerRadius="24" Background="{DynamicResource hero}" Padding="22,16" Margin="0,0,0,12">
+    <Border Style="{StaticResource Card}" Background="{DynamicResource hero}" Padding="16,10" Margin="0,0,0,10">
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <Image Width="58" Height="58" Source="/Toolbox-NetDx.Workbench;component/Assets/networkdx-128.png" RenderOptions.BitmapScalingMode="HighQuality"/>
-        <Canvas Grid.Column="1" HorizontalAlignment="Right" Width="126" ClipToBounds="True" Opacity=".3" IsHitTestVisible="False">
-          <Ellipse Width="120" Height="120" Canvas.Left="10" Canvas.Top="-30" Stroke="{DynamicResource accent}"/>
-          <Ellipse Width="84" Height="84" Canvas.Left="28" Canvas.Top="-12" Stroke="{DynamicResource accent}"/>
-          <Ellipse Width="48" Height="48" Canvas.Left="46" Canvas.Top="6" Stroke="{DynamicResource accent}"/>
-        </Canvas>
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0">
-          <TextBlock Text="Toolbox  /  Network diagnostics" Foreground="{DynamicResource muted}" FontSize="13"/>
-          <TextBlock Text="NetworkDX" Foreground="{DynamicResource text}" FontSize="34" FontWeight="SemiBold"/>
+        <Border Width="46" Height="46" CornerRadius="2" Background="{DynamicResource readoutBg}" BorderBrush="{DynamicResource accent}" BorderThickness="1" VerticalAlignment="Center">
+          <Image Width="36" Height="36" Source="/Toolbox-NetDx.Workbench;component/Assets/networkdx-128.png" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
+          <TextBlock Text="TOOLBOX / NETWORK DIAGNOSTICS" Style="{StaticResource Eyebrow}"/>
+          <TextBlock Foreground="{DynamicResource text}" FontSize="26" FontWeight="Bold" Margin="0,2,0,0"><Run Text="Network"/><Run Text="DX" Foreground="{DynamicResource accentText}"/></TextBlock>
         </StackPanel>
-        <Button Grid.Column="2" x:Name="ThemeButton" Style="{StaticResource Secondary}" Content="Day mode" Padding="14,7" VerticalAlignment="Center" Click="ThemeButton_Click"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="tbndx · Windows 10/11 · .NET 10" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+          <Button x:Name="ThemeButton" Style="{StaticResource Secondary}" Content="Paper mode" Padding="14,7" Click="ThemeButton_Click"/>
+        </StackPanel>
       </Grid>
     </Border>
 
@@ -44,18 +46,24 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="2*" MaxWidth="420"/><ColumnDefinition Width="14"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Border x:Name="SetupCard" Style="{StaticResource Card}">
-              <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <DockPanel>
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource edge}" BorderThickness="0,0,0,1" Padding="18,12">
+                  <StackPanel>
+                    <TextBlock Text="01 · DIAGNOSTIC TOOL" Style="{StaticResource Eyebrow}"/>
+                    <TextBlock Text="Diagnostic tool" Style="{StaticResource SectionHeading}" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </Border>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14">
                 <StackPanel>
-                  <TextBlock Text="Diagnostic tool" Style="{StaticResource SectionHeading}"/>
-                  <ComboBox x:Name="CommandPicker" AutomationProperties.Name="Diagnostic tool" Margin="0,12,0,6" MinHeight="36" SelectionChanged="CommandPicker_SelectionChanged"/>
+                  <ComboBox x:Name="CommandPicker" AutomationProperties.Name="Diagnostic tool" Margin="0,0,0,6" MinHeight="38" SelectionChanged="CommandPicker_SelectionChanged"/>
                   <TextBlock x:Name="ToolSummary" Style="{StaticResource Caption}" Margin="0,0,0,16"/>
                   <StackPanel x:Name="FieldsPanel"/>
                   <CheckBox x:Name="AuthCheck" Content="I am authorized to run this active action" Margin="0,0,0,8" Foreground="{DynamicResource warning}"/>
                   <CheckBox x:Name="JsonCheck" Content="Machine-readable JSON" IsChecked="True" Click="OptionsChanged" Margin="0,0,0,12"/>
-                  <Border Background="{DynamicResource well}" BorderBrush="{DynamicResource edge}" BorderThickness="1" CornerRadius="10" Padding="12,8">
+                  <Border Background="{DynamicResource readoutBg}" BorderBrush="{DynamicResource edge}" BorderThickness="1" CornerRadius="2" Padding="12,9">
                     <StackPanel>
-                      <TextBlock Text="Command preview" Style="{StaticResource Caption}"/>
-                      <TextBlock x:Name="CommandPreview" FontFamily="Cascadia Mono, Consolas" FontSize="13" Foreground="{DynamicResource text}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                      <TextBlock Text="COMMAND PREVIEW" FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource accent2}"/>
+                      <TextBlock x:Name="CommandPreview" FontFamily="Cascadia Mono, Consolas" FontSize="13" Foreground="{DynamicResource readoutText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
                   </Border>
                   <WrapPanel Margin="0,16,0,0">
@@ -64,16 +72,22 @@
                   </WrapPanel>
                 </StackPanel>
               </ScrollViewer>
+              </DockPanel>
             </Border>
             <Grid x:Name="OutputPanels" Grid.Column="2">
               <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="12"/><RowDefinition Height="*"/></Grid.RowDefinitions>
               <Border Grid.Row="0" Style="{StaticResource Card}">
                 <DockPanel>
-                  <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,10">
-                    <TextBlock Text="Live output" Style="{StaticResource SectionHeading}"/>
-                    <TextBlock x:Name="ExitStatus" DockPanel.Dock="Right" Text="Ready" VerticalAlignment="Center" Foreground="{DynamicResource muted}" FontSize="13"/>
-                  </DockPanel>
-                  <Grid>
+                  <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource edge}" BorderThickness="0,0,0,1" Padding="18,12">
+                    <DockPanel LastChildFill="False">
+                      <StackPanel>
+                        <TextBlock Text="02 · LIVE OUTPUT" Style="{StaticResource Eyebrow}"/>
+                        <TextBlock Text="Live output" Style="{StaticResource SectionHeading}" Margin="0,3,0,0"/>
+                      </StackPanel>
+                      <TextBlock x:Name="ExitStatus" DockPanel.Dock="Right" Text="Ready" VerticalAlignment="Center" Foreground="{DynamicResource muted}" FontSize="13"/>
+                    </DockPanel>
+                  </Border>
+                  <Grid Margin="14">
                     <TextBox x:Name="OutputBox" AutomationProperties.Name="Live output" Style="{StaticResource Readout}"/>
                     <TextBlock Text="Run a command to see its output." Margin="14,12" VerticalAlignment="Top" IsHitTestVisible="False">
                       <TextBlock.Style>
@@ -88,17 +102,22 @@
               </Border>
               <Border Grid.Row="2" Style="{StaticResource Card}">
                 <DockPanel>
-                  <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,10">
-                    <TextBlock Text="Result" Style="{StaticResource SectionHeading}"/>
-                    <Button DockPanel.Dock="Right" Content="Save result…" Padding="12,5" Click="SaveButton_Click">
-                      <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource Secondary}"><Style.Triggers>
-                          <DataTrigger Binding="{Binding Text, ElementName=ReportBox}" Value=""><Setter Property="IsEnabled" Value="False"/></DataTrigger>
-                        </Style.Triggers></Style>
-                      </Button.Style>
-                    </Button>
-                  </DockPanel>
-                  <Grid>
+                  <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource edge}" BorderThickness="0,0,0,1" Padding="18,12">
+                    <DockPanel LastChildFill="False">
+                      <StackPanel>
+                        <TextBlock Text="03 · RESULT" Style="{StaticResource Eyebrow}"/>
+                        <TextBlock Text="Result" Style="{StaticResource SectionHeading}" Margin="0,3,0,0"/>
+                      </StackPanel>
+                      <Button DockPanel.Dock="Right" Content="Save result…" Padding="12,5" Click="SaveButton_Click" Style="{StaticResource Secondary}" VerticalAlignment="Center">
+                        <Button.Style>
+                          <Style TargetType="Button" BasedOn="{StaticResource Secondary}"><Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=ReportBox}" Value=""><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                          </Style.Triggers></Style>
+                        </Button.Style>
+                      </Button>
+                    </DockPanel>
+                  </Border>
+                  <Grid Margin="14">
                     <TextBox x:Name="ReportBox" AutomationProperties.Name="Result" Style="{StaticResource Readout}"/>
                     <ScrollViewer x:Name="DoctorSummary" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                       <ItemsControl x:Name="DoctorFacts" AutomationProperties.Name="Environment details">
@@ -138,34 +157,41 @@
             <ColumnDefinition Width="3*"/>
           </Grid.ColumnDefinitions>
           <Border Grid.Column="0" Style="{StaticResource Card}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <DockPanel>
+              <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource edge}" BorderThickness="0,0,0,1" Padding="18,12">
+                <StackPanel>
+                  <TextBlock Text="SCOPE · EXPLICIT NETWORK" Style="{StaticResource Eyebrow}"/>
+                  <TextBlock Text="CIDR discovery" Style="{StaticResource SectionHeading}" Margin="0,3,0,0"/>
+                </StackPanel>
+              </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14">
               <StackPanel>
-                <TextBlock Text="EXPLICIT NETWORK SCOPE" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource muted}"/>
-                <TextBlock Text="IPv4 CIDR" Margin="0,12,0,5"/>
-                <TextBox x:Name="CidrBox" MinHeight="36" Padding="8,4" Text="192.168.0.0/24"/>
+                <TextBlock Text="IPv4 CIDR" Style="{StaticResource FieldLabel}" Margin="0,0,0,5"/>
+                <TextBox x:Name="CidrBox" Style="{StaticResource FieldBox}" MinHeight="38" Text="192.168.0.0/24"/>
                 <CheckBox x:Name="CidrAuth" Content="I am authorized to scan this network" Margin="0,14,0,14" Foreground="{DynamicResource warning}"/>
 
-                <TextBlock Text="CHECKPOINT, RESUME AND EXPORT" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource muted}"/>
-                <TextBox x:Name="CheckpointBox" MinHeight="36" Padding="8,4" Margin="0,8,0,4" ToolTip="Optional JSON checkpoint file. Completed hosts are written while the scan runs."/>
-                <TextBlock Text="Checkpoint file" FontSize="12" Foreground="{DynamicResource muted}" Margin="0,0,0,8"/>
-                <TextBox x:Name="ResumeBox" MinHeight="36" Padding="8,4" Margin="0,0,0,4" ToolTip="Optional checkpoint to resume from. Hosts already finished are not probed again."/>
-                <TextBlock Text="Resume from checkpoint" FontSize="12" Foreground="{DynamicResource muted}" Margin="0,0,0,8"/>
-                <TextBox x:Name="CsvBox" MinHeight="36" Padding="8,4" ToolTip="Optional CSV export path for the scan result."/>
-                <TextBlock Text="CSV export path" FontSize="12" Foreground="{DynamicResource muted}" Margin="0,0,0,10"/>
+                <TextBlock Text="CHECKPOINT, RESUME AND EXPORT" Style="{StaticResource Eyebrow}"/>
+                <TextBox x:Name="CheckpointBox" Style="{StaticResource FieldBox}" MinHeight="38" Margin="0,8,0,4" ToolTip="Optional JSON checkpoint file. Completed hosts are written while the scan runs."/>
+                <TextBlock Text="Checkpoint file" Style="{StaticResource FieldHelp}" Margin="0,0,0,8"/>
+                <TextBox x:Name="ResumeBox" Style="{StaticResource FieldBox}" MinHeight="38" Margin="0,0,0,4" ToolTip="Optional checkpoint to resume from. Hosts already finished are not probed again."/>
+                <TextBlock Text="Resume from checkpoint" Style="{StaticResource FieldHelp}" Margin="0,0,0,8"/>
+                <TextBox x:Name="CsvBox" Style="{StaticResource FieldBox}" MinHeight="38" ToolTip="Optional CSV export path for the scan result."/>
+                <TextBlock Text="CSV export path" Style="{StaticResource FieldHelp}" Margin="0,0,0,10"/>
 
                 <Button x:Name="QuickButton" Content="1 · Quick discovery" Padding="12,9" Style="{StaticResource Primary}" Click="QuickButton_Click"/>
                 <TextBlock Text="Quick discovery lists responsive hosts in the scope using the quick budget profile."
                            TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource muted}" Margin="0,6,0,14"/>
 
-                <TextBlock Text="DISCOVERED HOSTS (tick the machines to sweep)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource muted}"/>
+                <TextBlock Text="DISCOVERED HOSTS (tick the machines to sweep)" Style="{StaticResource Eyebrow}"/>
                 <ListBox x:Name="HostList" Height="240" Margin="0,8,0,10" SelectionMode="Extended"
                          DisplayMemberPath="Display" ItemsSource="{Binding Hosts, RelativeSource={RelativeSource AncestorType=Window}}"/>
 
-                <Button x:Name="CompleteButton" Content="2 · Complete discovery (selected)" Padding="12,9"  Click="CompleteButton_Click"/>
+                <Button x:Name="CompleteButton" Content="2 · Complete discovery (selected)" Padding="12,9" Style="{StaticResource Secondary}" Click="CompleteButton_Click"/>
                 <TextBlock Text="Complete discovery sweeps TCP 1-65535 for the selected hosts in one extended-budget run and updates as each machine finishes."
                            TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource muted}" Margin="0,6,0,0"/>
               </StackPanel>
             </ScrollViewer>
+            </DockPanel>
           </Border>
 
           <Grid Grid.Column="2">
@@ -183,26 +209,40 @@
             </StackPanel>
             <Border Grid.Row="1" Style="{StaticResource Card}">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="SCAN OUTPUT / HOST PROGRESS" Foreground="{DynamicResource text}" FontWeight="Bold" Margin="0,0,0,10"/>
-                <TextBox x:Name="CidrOutput" Background="{DynamicResource well}" Foreground="{DynamicResource text}" BorderThickness="0" FontFamily="Consolas"
-                         IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource edge}" BorderThickness="0,0,0,1" Padding="18,12">
+                  <StackPanel>
+                    <TextBlock Text="SCAN OUTPUT / HOST PROGRESS" Style="{StaticResource Eyebrow}"/>
+                    <TextBlock Text="Scan output" Style="{StaticResource SectionHeading}" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </Border>
+                <Grid Margin="14">
+                  <TextBox x:Name="CidrOutput" Style="{StaticResource Readout}" AutomationProperties.Name="Scan output"/>
+                </Grid>
               </DockPanel>
             </Border>
             <Border Grid.Row="3" Style="{StaticResource Card}">
               <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-                  <TextBlock Text="SCAN REPORT" FontWeight="Bold"/>
-                  <Button Content="Save / Export" Margin="12,0,0,0" Padding="10,4" Click="SaveButton_Click"/>
-                </StackPanel>
-                <TextBox x:Name="CidrReport" Background="{DynamicResource well}" Foreground="{DynamicResource text}" BorderThickness="0" FontFamily="Consolas"
-                         FontSize="12" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
-                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource edge}" BorderThickness="0,0,0,1" Padding="18,12">
+                  <DockPanel LastChildFill="False">
+                    <StackPanel>
+                      <TextBlock Text="SCAN REPORT" Style="{StaticResource Eyebrow}"/>
+                      <TextBlock Text="Scan report" Style="{StaticResource SectionHeading}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <Button DockPanel.Dock="Right" Content="Save / Export" Margin="12,0,0,0" Padding="10,4" Style="{StaticResource Secondary}" Click="SaveButton_Click" VerticalAlignment="Center"/>
+                  </DockPanel>
+                </Border>
+                <Grid Margin="14">
+                  <TextBox x:Name="CidrReport" Style="{StaticResource Readout}" AutomationProperties.Name="Scan report"/>
+                </Grid>
               </DockPanel>
             </Border>
           </Grid>
         </Grid>
       </TabItem>
     </TabControl>
-    <TextBlock x:Name="CliStatus" Grid.Row="2" Style="{StaticResource Caption}" Margin="2,8,0,0"/>
+    <Border Grid.Row="2" BorderBrush="{DynamicResource edge}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="2,8,0,0">
+      <TextBlock x:Name="CliStatus" Style="{StaticResource Caption}"/>
+    </Border>
+    </Grid>
   </Grid>
 </Window>

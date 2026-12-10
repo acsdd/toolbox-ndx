@@ -42,15 +42,15 @@ public sealed class WorkbenchStartUpTests
                     using var envelope = JsonDocument.Parse(result.Text);
                     Assert.Equal("doctor", envelope.RootElement.GetProperty("command").GetString());
                     Assert.Equal(4, ((ItemsControl)window.FindName("DoctorFacts")).Items.Count);
-                    Capture(window, "workbench-night.png");
+                    Capture(window, "workbench-ink.png");
 
                     var theme = (Button)window.FindName("ThemeButton");
                     if (!SystemParameters.HighContrast)
                     {
-                        var night = ((SolidColorBrush)window.FindResource("canvas")).Color;
+                        var ink = ((SolidColorBrush)window.FindResource("canvas")).Color;
                         theme.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                        Assert.NotEqual(night, ((SolidColorBrush)window.FindResource("canvas")).Color);
-                        Capture(window, "workbench-day.png");
+                        Assert.NotEqual(ink, ((SolidColorBrush)window.FindResource("canvas")).Color);
+                        Capture(window, "workbench-paper.png");
                     }
                     window.Width = 720;
                     window.UpdateLayout();

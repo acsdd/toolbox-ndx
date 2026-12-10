@@ -49,11 +49,11 @@ public partial class MainWindow : Window
             : "Command line ready  ·  tbndx";
     }
 
-    private bool _dayMode;
+    private bool _paperMode;
 
     private void ThemeButton_Click(object sender, RoutedEventArgs e)
     {
-        _dayMode = !_dayMode;
+        _paperMode = !_paperMode;
         ApplyAppearance();
     }
 
@@ -65,7 +65,7 @@ public partial class MainWindow : Window
     private void ApplyAppearance()
     {
         var contrast = SystemParameters.HighContrast;
-        var name = contrast ? "Contrast" : _dayMode ? "Day" : "Night";
+        var name = contrast ? "Contrast" : _paperMode ? "Paper" : "Ink";
         var palette = new Uri($"/Toolbox-NetDx.Workbench;component/Themes/{name}.xaml", UriKind.Relative);
         var dictionaries = Resources.MergedDictionaries;
         var current = dictionaries.First(dictionary => dictionary.Contains("canvas"));
@@ -74,9 +74,9 @@ public partial class MainWindow : Window
 
         // The WPF Fluent theme supplies native control states, popups and focus indicators.
 #pragma warning disable WPF0001
-        ThemeMode = contrast ? ThemeMode.None : _dayMode ? ThemeMode.Light : ThemeMode.Dark;
+        ThemeMode = contrast ? ThemeMode.None : _paperMode ? ThemeMode.Light : ThemeMode.Dark;
 #pragma warning restore WPF0001
-        ThemeButton.Content = _dayMode ? "Night mode" : "Day mode";
+        ThemeButton.Content = _paperMode ? "Ink mode" : "Paper mode";
         ThemeButton.Visibility = contrast ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -128,6 +128,7 @@ public partial class MainWindow : Window
             Margin = new Thickness(0, 0, 0, 4)
         };
         label.SetResourceReference(TextBlock.ForegroundProperty, "text");
+        label.SetResourceReference(TextBlock.StyleProperty, "FieldLabel");
         stack.Children.Add(label);
 
         if (parameter.Kind == FieldKind.Toggle)
@@ -138,7 +139,7 @@ public partial class MainWindow : Window
         }
         else if (parameter.Kind == FieldKind.Choice && parameter.Choices is not null)
         {
-            var combo = new ComboBox { MinHeight = 36, ItemsSource = parameter.Choices };
+            var combo = new ComboBox { MinHeight = 38, ItemsSource = parameter.Choices };
             System.Windows.Automation.AutomationProperties.SetName(combo, parameter.Label);
             if (!string.IsNullOrWhiteSpace(parameter.DefaultValue) && parameter.Choices.Contains(parameter.DefaultValue))
                 combo.SelectedItem = parameter.DefaultValue;
@@ -150,7 +151,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            var box = new TextBox { MinHeight = 36, Padding = new Thickness(8, 4, 8, 4), Text = parameter.DefaultValue ?? string.Empty };
+            var box = new TextBox { MinHeight = 38, Text = parameter.DefaultValue ?? string.Empty };
+            box.SetResourceReference(Control.StyleProperty, "FieldBox");
             System.Windows.Automation.AutomationProperties.SetName(box, parameter.Label);
             box.TextChanged += (_, _) => UpdatePreview();
             if (_tool is { RequiresAuthorization: true } && parameter.Name == "scope")
@@ -169,6 +171,7 @@ public partial class MainWindow : Window
                 Margin = new Thickness(0, 4, 0, 0)
             };
             help.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+            help.SetResourceReference(TextBlock.StyleProperty, "FieldHelp");
             stack.Children.Add(help);
         }
         return stack;
