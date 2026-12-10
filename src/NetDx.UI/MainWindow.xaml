@@ -55,15 +55,8 @@
                 </Border>
               <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14">
                 <StackPanel>
-                  <!-- Command picker: 2-column tile grid replaces the dropdown. Kept as a
-                       ListBox named CommandPicker so selection wiring/tests are unchanged. -->
-                  <ListBox x:Name="CommandPicker" AutomationProperties.Name="Diagnostic tool" Margin="0,0,0,6"
-                           Background="Transparent" BorderThickness="0" SelectionChanged="CommandPicker_SelectionChanged">
-                    <ListBox.ItemsPanel>
-                      <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                    <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource ToolTile}" /></ListBox.ItemContainerStyle>
-                  </ListBox>
+                  <!-- Command picker: 2 columns of real buttons (built in code-behind). -->
+                  <UniformGrid x:Name="CommandButtons" Columns="2" Margin="0,0,0,6" />
                   <TextBlock x:Name="ToolSummary" Style="{StaticResource Caption}" Margin="0,0,0,16"/>
                   <StackPanel x:Name="FieldsPanel"/>
                   <CheckBox x:Name="AuthCheck" Content="I am authorized to run this active action" Margin="0,0,0,8" Foreground="{DynamicResource warning}"/>

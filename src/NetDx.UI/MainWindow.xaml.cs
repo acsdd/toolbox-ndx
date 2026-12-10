@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, TextBox> _textFields = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ComboBox> _comboFields = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CheckBox> _toggleFields = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Button> _toolButtons = [];
     private readonly CliProcessRunner _runner = new();
     private CancellationTokenSource? _cancellation;
     private ToolDefinition? _tool;
@@ -34,8 +35,7 @@ public partial class MainWindow : Window
         Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemSettingChanged;
         _runner.LineReceived += OnRunnerLine;
         _runner.ProgressReceived += OnRunnerProgress;
-        CommandPicker.ItemsSource = ToolCatalog.All;
-        CommandPicker.DisplayMemberPath = nameof(ToolDefinition.Title);
+        BuildToolButtons();
         // Save stays disabled until a finished run leaves a result to export.
         ReportBox.TextChanged += (_, _) => SaveResultButton.IsEnabled = ReportBox.Text.Length > 0;
         // A scope edit invalidates a previously given scan acknowledgement.
@@ -44,7 +44,7 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        if (CommandPicker.Items.Count > 0) CommandPicker.SelectedIndex = 0;
+        if (_toolButtons.Count > 0) SelectTool(_toolButtons[0].Tag as ToolDefinition ?? ToolCatalog.All[0]);
         var located = CliLocator.Locate();
         CliStatus.Text = located is null
             ? "Command line unavailable. Install or build tbndx alongside NetworkDX."
@@ -99,9 +99,41 @@ public partial class MainWindow : Window
 
     private void OptionsChanged(object sender, RoutedEventArgs e) => UpdatePreview();
 
-    private void CommandPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void BuildToolButtons()
     {
-        if (CommandPicker.SelectedItem is not ToolDefinition tool) return;
+        foreach (var tool in ToolCatalog.All)
+        {
+            var button = new Button
+            {
+                Content = tool.Title,
+                Tag = tool,
+                ToolTip = tool.Summary
+            };
+            button.SetResourceReference(Control.StyleProperty, "ToolButton");
+            System.Windows.Automation.AutomationProperties.SetName(button, tool.Title);
+            button.Click += ToolButton_Click;
+            _toolButtons.Add(button);
+            CommandButtons.Children.Add(button);
+        }
+    }
+
+    private void ToolButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ToolDefinition tool }) SelectTool(tool);
+    }
+
+    private void SelectTool(ToolDefinition tool)
+    {
+        foreach (var button in _toolButtons)
+        {
+            var selected = ReferenceEquals(button.Tag, tool);
+            button.SetResourceReference(Control.StyleProperty, selected ? "ToolButtonSelected" : "ToolButton");
+        }
+        ApplyTool(tool);
+    }
+
+    private void ApplyTool(ToolDefinition tool)
+    {
         _tool = tool;
         _textFields.Clear();
         _comboFields.Clear();
