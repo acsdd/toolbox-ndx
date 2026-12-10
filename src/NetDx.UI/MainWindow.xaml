@@ -43,7 +43,7 @@
       <TabItem Header="Command workbench">
         <ScrollViewer x:Name="WorkbenchScroll" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
           <Grid x:Name="WorkbenchGrid" Margin="0,12,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="2*" MaxWidth="420"/><ColumnDefinition Width="14"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="2*" MaxWidth="520"/><ColumnDefinition Width="14"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Border x:Name="SetupCard" Style="{StaticResource Card}">
               <DockPanel>
@@ -55,7 +55,15 @@
                 </Border>
               <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14">
                 <StackPanel>
-                  <ComboBox x:Name="CommandPicker" AutomationProperties.Name="Diagnostic tool" Margin="0,0,0,6" MinHeight="38" SelectionChanged="CommandPicker_SelectionChanged"/>
+                  <!-- Command picker: 2-column tile grid replaces the dropdown. Kept as a
+                       ListBox named CommandPicker so selection wiring/tests are unchanged. -->
+                  <ListBox x:Name="CommandPicker" AutomationProperties.Name="Diagnostic tool" Margin="0,0,0,6"
+                           Background="Transparent" BorderThickness="0" SelectionChanged="CommandPicker_SelectionChanged">
+                    <ListBox.ItemsPanel>
+                      <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource ToolTile}" /></ListBox.ItemContainerStyle>
+                  </ListBox>
                   <TextBlock x:Name="ToolSummary" Style="{StaticResource Caption}" Margin="0,0,0,16"/>
                   <StackPanel x:Name="FieldsPanel"/>
                   <CheckBox x:Name="AuthCheck" Content="I am authorized to run this active action" Margin="0,0,0,8" Foreground="{DynamicResource warning}"/>

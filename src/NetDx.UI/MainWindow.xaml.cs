@@ -87,7 +87,7 @@ public partial class MainWindow : Window
         var compact = ActualWidth < 860;
         var columns = WorkbenchGrid.ColumnDefinitions;
         columns[0].Width = new GridLength(compact ? 1 : 2, GridUnitType.Star);
-        columns[0].MaxWidth = compact ? double.PositiveInfinity : 420;
+        columns[0].MaxWidth = compact ? double.PositiveInfinity : 520;
         columns[1].Width = new GridLength(compact ? 0 : 14);
         columns[2].Width = compact ? new GridLength(0) : new GridLength(3, GridUnitType.Star);
         Grid.SetRow(OutputPanels, compact ? 1 : 0);
