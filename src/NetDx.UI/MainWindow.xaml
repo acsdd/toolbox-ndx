@@ -108,13 +108,7 @@
                         <TextBlock Text="03 · RESULT" Style="{StaticResource Eyebrow}"/>
                         <TextBlock Text="Result" Style="{StaticResource SectionHeading}" Margin="0,3,0,0"/>
                       </StackPanel>
-                      <Button DockPanel.Dock="Right" Content="Save result…" Padding="12,5" Click="SaveButton_Click" VerticalAlignment="Center">
-                        <Button.Style>
-                          <Style TargetType="Button" BasedOn="{StaticResource Secondary}"><Style.Triggers>
-                            <DataTrigger Binding="{Binding Text, ElementName=ReportBox}" Value=""><Setter Property="IsEnabled" Value="False"/></DataTrigger>
-                          </Style.Triggers></Style>
-                        </Button.Style>
-                      </Button>
+                      <Button x:Name="SaveResultButton" DockPanel.Dock="Right" Content="Save result…" Padding="12,5" Click="SaveButton_Click" Style="{StaticResource Secondary}" VerticalAlignment="Center" IsEnabled="False"/>
                     </DockPanel>
                   </Border>
                   <Grid Margin="14">

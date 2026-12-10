@@ -36,6 +36,8 @@ public partial class MainWindow : Window
         _runner.ProgressReceived += OnRunnerProgress;
         CommandPicker.ItemsSource = ToolCatalog.All;
         CommandPicker.DisplayMemberPath = nameof(ToolDefinition.Title);
+        // Save stays disabled until a finished run leaves a result to export.
+        ReportBox.TextChanged += (_, _) => SaveResultButton.IsEnabled = ReportBox.Text.Length > 0;
         // A scope edit invalidates a previously given scan acknowledgement.
         CidrBox.TextChanged += (_, _) => { if (CidrAuth.IsChecked == true) CidrAuth.IsChecked = false; };
     }
