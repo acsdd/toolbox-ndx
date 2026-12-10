@@ -55,12 +55,9 @@
                 </Border>
               <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14">
                 <StackPanel>
-                  <!-- Command picker: 2 columns of real buttons (built in code-behind). -->
-                  <UniformGrid x:Name="CommandButtons" Columns="2" Margin="0,0,0,6" />
                   <TextBlock x:Name="ToolSummary" Style="{StaticResource Caption}" Margin="0,0,0,16"/>
                   <StackPanel x:Name="FieldsPanel"/>
                   <CheckBox x:Name="AuthCheck" Content="I am authorized to run this active action" Margin="0,0,0,8" Foreground="{DynamicResource warning}"/>
-                  <CheckBox x:Name="JsonCheck" Content="Machine-readable JSON" IsChecked="True" Click="OptionsChanged" Margin="0,0,0,12"/>
                   <Border Background="{DynamicResource readoutBg}" BorderBrush="{DynamicResource edge}" BorderThickness="1" CornerRadius="2" Padding="12,9">
                     <StackPanel>
                       <TextBlock Text="COMMAND PREVIEW" FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource accent2}"/>
@@ -70,7 +67,10 @@
                   <WrapPanel Margin="0,16,0,0">
                     <Button x:Name="RunButton" Style="{StaticResource Primary}" Content="Run command" Click="RunButton_Click"/>
                     <Button x:Name="CancelButton" Style="{StaticResource Secondary}" Content="Cancel" Padding="14,7" Margin="8,0,0,0" IsEnabled="False" Click="CancelButton_Click"/>
+                    <CheckBox x:Name="JsonCheck" Content="Machine-readable JSON" IsChecked="True" Click="OptionsChanged" Margin="16,8,0,0" VerticalAlignment="Center"/>
                   </WrapPanel>
+                  <!-- Command picker: 2 columns of real buttons (built in code-behind), under Run/Cancel. -->
+                  <UniformGrid x:Name="CommandButtons" Columns="2" Margin="0,16,0,0" />
                 </StackPanel>
               </ScrollViewer>
               </DockPanel>
